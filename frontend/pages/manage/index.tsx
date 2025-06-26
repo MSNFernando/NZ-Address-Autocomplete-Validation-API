@@ -9,6 +9,7 @@ interface UsageStats {
 
 export default function AdminDashboard() {
   const router = useRouter();
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [usage, setUsage] = useState<UsageStats>({});
   const [loading, setLoading] = useState(true);
@@ -19,14 +20,15 @@ export default function AdminDashboard() {
       router.push("/manage/login");
     } else {
       setAdminToken(token);
-      fetch(`/api/admin/usage?admin_token=${token}`)
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+      fetch(`${baseUrl}/api/admin/usage?admin_token=${token}`)
         .then(res => res.json())
         .then(data => {
           setUsage(data);
           setLoading(false);
         })
         .catch(() => {
-          alert("Failed to load usage stats. Check your token or backend connection.");
+          alert(`Failed to load usage stats. Check your token or backend connection. Token: ${token}`);
           router.push("/manage/login");
         });
     }

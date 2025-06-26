@@ -33,9 +33,13 @@ stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
 
 # Plan-based rate limits
 PLAN_LIMITS = {
-    "free": 100,
-    "pro_monthly": 1000000,
-    "pro_annual": 1000000
+    "av_api_free": 100,
+    "av_api_starter_monthly": 1000,
+    "av_api_starter_annual": 1000,
+    "av_api_pro_monthly": 10000,
+    "av_api_pro_annual": 10000,
+    "av_api_ent_monthly": 100000,
+    "av_api_ent_annual": 100000
 }
 
 # Rate limiting middleware with plan logic
