@@ -195,10 +195,10 @@ harder on a trigram index than real data):
 
 | | Per address |
 |---|---|
-| Table | 210 bytes |
-| Trigram index | 61 bytes |
-| Prefix index | 26 bytes |
-| Primary key | 52 bytes |
+| Table | 219 bytes |
+| Trigram index | 64 bytes |
+| Prefix index | 27 bytes |
+| Primary key | 55 bytes |
 
 **Search times** (`EXPLAIN ANALYZE`, best of 5). Every search uses the trigram or prefix index; none sorts all its
 matches.
