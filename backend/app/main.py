@@ -2,10 +2,10 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-import redis.asyncio as aioredis
 from fastapi import Body, Depends, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy import text
 
 from . import billing, errors, search
@@ -14,27 +14,42 @@ from .config import Settings
 from .db import engine, migrate
 from .errors import ApiError
 
+import os
+from functools import lru_cache
+from pathlib import Path
+
+import yaml
+
+SPEC_PATH = Path(os.getenv("OPENAPI_PATH") or Path(__file__).resolve().parents[2] / "openapi" / "address-api.yaml")
+
+
+@lru_cache(maxsize=1)
+def public_spec() -> dict:
+    return yaml.safe_load(SPEC_PATH.read_text(encoding="utf-8"))
+
+
 # Query parameters that look like credentials are refused outright: credentials go in the Authorization header,
 # because URLs end up in logs, histories and referrers.
 CREDENTIAL_PARAMS = {"admin_token", "api_key", "apikey", "key", "token", "access_token"}
 
 
-def create_app(settings: Settings | None = None, redis=None) -> FastAPI:
+def create_app(settings: Settings | None = None) -> FastAPI:
     """The app (uvicorn app.main:create_app --factory). Settings come from the environment unless given (tests)."""
     settings = settings or Settings.from_env()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.settings = settings
-        app.state.db = engine(app.state.settings.database_url)
+        app.state.db = engine(app.state.settings.database_url, app.state.settings.database_ssl)
         await migrate(app.state.db)
-        app.state.redis = redis or aioredis.from_url(app.state.settings.redis_url, decode_responses=True)
-        app.state.limits = Limits(app.state.redis, app.state.db)
+        app.state.limits = Limits(app.state.db)
         await billing.start(app)
         yield
         await app.state.db.dispose()
 
-    app = FastAPI(title="NZ & AU Address API", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
+    # The API's description is openapi/address-api.yaml, written by hand and the one source of truth: served as it is
+    # (tests check it lists every public route and parameter here). FastAPI's own generated one is switched off.
+    app = FastAPI(title="NZ & AU Address API", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     errors.install(app)
     origins = settings.allowed_origins
     if origins:
@@ -46,7 +61,27 @@ def create_app(settings: Settings | None = None, redis=None) -> FastAPI:
         if CREDENTIAL_PARAMS & {k.lower() for k in request.query_params.keys()}:
             return JSONResponse(errors.body("credentials_in_url", "Send credentials in the Authorization header, never in the URL."),
                                 status_code=400)
-        return await call_next(request)
+        response = await call_next(request)
+        # A key's daily allowance, on every response to a request made with one.
+        for name, value in getattr(request.state, "ratelimit", {}).items():
+            response.headers.setdefault(name, value)
+        return response
+
+    # ── the API's description ─────────────────────────────────────────────────────────────────────────────────
+
+    @app.get("/api/openapi.json", include_in_schema=False)
+    async def openapi_json(request: Request):
+        spec = dict(public_spec())
+        spec["servers"] = [{"url": str(request.base_url).rstrip("/"), "description": "This deployment"}]
+        return spec
+
+    @app.get("/api/openapi.yaml", include_in_schema=False)
+    async def openapi_yaml():
+        return PlainTextResponse(SPEC_PATH.read_text(encoding="utf-8"), media_type="application/yaml")
+
+    @app.get("/api/docs", include_in_schema=False)
+    async def docs():
+        return get_swagger_ui_html(openapi_url="/api/openapi.json", title="NZ & AU Address API")
 
     # ── public ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -157,20 +192,14 @@ def create_app(settings: Settings | None = None, redis=None) -> FastAPI:
 
     @app.get("/api/admin/usage", dependencies=[Depends(require_admin)])
     async def usage(request: Request):
-        day = datetime.now(timezone.utc).strftime("%Y%m%d")
-        counts: dict[str, int] = {}
-        async for counter in request.app.state.redis.scan_iter(match=f"ratelimit:*:{day}", count=500):
-            counts[counter.split(":")[1]] = int(await request.app.state.redis.get(counter) or 0)
-        if not counts:
-            return {"date": day, "keys": []}
+        day = datetime.now(timezone.utc).date()
         async with request.app.state.db.connect() as conn:
             rows = (await conn.execute(text("""
-                SELECT k.id::text, k.key_prefix, k.plan, p.daily_limit, u.email FROM api_keys k
-                JOIN plans p ON p.name = k.plan JOIN users u ON u.id = k.user_id
-                WHERE k.id::text = ANY(:ids)"""), {"ids": list(counts)})).all()
-        return {"date": day, "keys": sorted(({"id": r.id, "prefix": r.key_prefix, "email": r.email, "plan": r.plan,
-                                              "requests": counts[r.id], "daily_limit": r.daily_limit} for r in rows),
-                                             key=lambda k: -k["requests"])}
+                SELECT k.id::text, k.key_prefix, k.plan, p.daily_limit, u.email, c.requests
+                FROM usage_counts c JOIN api_keys k ON k.id = c.key_id JOIN plans p ON p.name = k.plan JOIN users u ON u.id = k.user_id
+                WHERE c.day = :day ORDER BY c.requests DESC"""), {"day": day})).all()
+        return {"date": day.strftime("%Y%m%d"), "keys": [{"id": r.id, "prefix": r.key_prefix, "email": r.email, "plan": r.plan,
+                                                          "requests": r.requests, "daily_limit": r.daily_limit} for r in rows]}
 
     # ── billing ───────────────────────────────────────────────────────────────────────────────────────────────
     billing.mount(app, settings)

@@ -39,7 +39,8 @@ def test_abbreviations_both_ways(client, key):
 def test_every_unit_format_finds_the_unit_first(client, key):
     for q in ("2/14 smith st", "Flat 2, 14 Smith Street", "Unit 2 14 Smith St", "apt 2 14 smith street otahuhu", "flat 2 14 smith"):
         assert first(client, key, q)["id"] == "NZ:1012", q
-    assert first(client, key, "1/14 smith st")["id"] == "NZ:1011"
+    flat1 = first(client, key, "1/14 smith st")
+    assert flat1["id"] == "NZ:1011" and (flat1["unit"], flat1["unit_type"], flat1["number"]) == ("1", "Flat", "14")
     # No unit typed: the number itself, not one of its units, then the units and neighbours.
     r = client.get("/api/autocomplete", params={"q": "14 smith st otahuhu"}, headers=key).json()["results"]
     assert r[0]["id"] == "NZ:1013" and {x["id"] for x in r[1:3]} == {"NZ:1011", "NZ:1012"}

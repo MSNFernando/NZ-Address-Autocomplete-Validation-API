@@ -37,7 +37,7 @@ def main(argv=None) -> int:
                 path, source = gnaf.fetch(work, url), url
                 release = a.release or release
             rows = gnaf.rows(path)
-        swap.load(dsn, a.country.upper(), rows, source, release, force=a.force)
+        swap.load(dsn, a.country.upper(), rows, source, release, force=a.force, connect=swap.connect_args())
     return 0
 
 

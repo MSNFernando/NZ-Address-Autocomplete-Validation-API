@@ -2,4 +2,4 @@
 -r importer/requirements.txt
 pytest==9.2.0
 testcontainers[postgres]==4.15.0
-fakeredis==2.41.0
+jsonschema==4.26.0

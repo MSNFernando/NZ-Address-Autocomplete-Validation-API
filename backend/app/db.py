@@ -1,5 +1,7 @@
 """The database: an async engine, and the migrations in ../migrations applied in order at startup."""
+import ssl
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -8,8 +10,25 @@ MIGRATIONS = Path(__file__).resolve().parent.parent / "migrations"
 _LOCK = 72_345_118  # pg_advisory_lock key: one instance migrates at a time
 
 
-def engine(url: str) -> AsyncEngine:
-    return create_async_engine(url, pool_size=10, max_overflow=10, pool_pre_ping=True)
+def _ssl(settings) -> object:
+    if settings is None or settings.mode == "disable":
+        return False
+    if settings.mode == "verify-full":
+        ctx = ssl.create_default_context(cafile=settings.root_cert)
+        ctx.check_hostname = True
+        return ctx
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    return ctx
+
+
+def engine(url: str, database_ssl=None) -> AsyncEngine:
+    # An sslmode in the URL (libpq style) isn't something asyncpg takes: DATABASE_SSLMODE says it instead.
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query) if k not in ("sslmode", "sslrootcert")]
+    url = urlunsplit(parts._replace(query=urlencode(query)))
+    return create_async_engine(url, pool_size=5, max_overflow=5, pool_pre_ping=True, connect_args={"ssl": _ssl(database_ssl)})
 
 
 async def migrate(db: AsyncEngine) -> list[str]:

@@ -81,10 +81,14 @@ def rows(path: Path):
                 continue
             if not r.get("address_id") or not r.get("full_address"):
                 continue
+            first, high = _int(r.get("address_number")), _int(r.get("address_number_high"))
+            # The street number only ("14", "14A", "14-16"): LINZ's full_address_number also carries the unit ("2/14").
+            number = "".join(x for x in (r.get("address_number_prefix"), str(first) if first is not None else None,
+                                         r.get("address_number_suffix")) if x) + (f"-{high}" if high is not None else "")
             yield (
                 f"NZ:{r['address_id']}", r["address_id"], r["full_address"].strip(), None,
-                _join(r.get("unit_type"), r.get("unit_value")), _join(r.get("level_type"), r.get("level_value")),
-                r.get("full_address_number") or None, _int(r.get("address_number")), _int(r.get("address_number_high")),
+                _join(r.get("unit_value")), _join(r.get("unit_type")), _join(r.get("level_value")), _join(r.get("level_type")),
+                number or None, first, high,
                 r.get("address_number_prefix") or None, r.get("address_number_suffix") or None,
                 r.get("full_road_name") or None, r.get("road_name") or None, r.get("road_type_name") or None, r.get("road_suffix") or None,
                 r.get("suburb_locality") or None, r.get("town_city") or None, r.get("territorial_authority") or None, None,

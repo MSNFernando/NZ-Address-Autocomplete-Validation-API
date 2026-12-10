@@ -1,18 +1,23 @@
 -- The original schema (db/init.sql before the overhaul), kept idempotent so an existing install upgrades in place.
--- PostGIS is no longer needed (no endpoint searched by location): an old install keeps its extension, a new one
--- runs on plain PostgreSQL. The old addresses table becomes addresses_nz in 003.
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- Extensions aren't created here: on a managed database the application's user usually may not. An admin runs, once:
+--   CREATE EXTENSION IF NOT EXISTS pg_trgm;
+-- (pg_trgm is required; nothing here needs PostGIS, unaccent, pgcrypto or uuid-ossp: built-ins are used instead.)
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm') THEN
+    RAISE EXCEPTION 'The pg_trgm extension is needed: have a database admin run CREATE EXTENSION pg_trgm; once (see README)';
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS users (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email TEXT UNIQUE NOT NULL,
   stripe_customer_id TEXT,
   created_at TIMESTAMP DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS api_keys (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES users(id) ON DELETE CASCADE,
   key TEXT UNIQUE NOT NULL,
   plan TEXT CHECK (plan IN ('free', 'pro_monthly', 'pro_annual')) NOT NULL DEFAULT 'free',

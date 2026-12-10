@@ -37,16 +37,20 @@ def test_wildcards_in_what_is_typed_never_widen_a_search(client, key):
 
 def test_results_are_structured(client, key):
     unit = ac(client, key, "45 queen street")[0]
-    assert unit["id"] == "NZ:1002" and unit["country"] == "NZ" and unit["unit"] == "Unit 3"
-    assert unit["number"] == "3/45" and unit["number_first"] == 45 and unit["road"] == "Queen Street"
+    assert unit["id"] == "NZ:1002" and unit["country"] == "NZ" and (unit["unit"], unit["unit_type"]) == ("3", "Unit")
+    # The street number only: LINZ's full_address_number ("3/45") also carries the unit.
+    assert unit["number"] == "45" and unit["number_first"] == 45 and unit["road"] == "Queen Street"
+    assert unit["full_address"] == "Unit 3, 45 Queen Street, Auckland Central, Auckland"
     assert unit["suburb_locality"] == "Auckland Central" and unit["town_city"] == "Auckland" and unit["postcode"] == "1010"
     assert unit["territorial_authority"] == "Auckland" and unit["state"] is None
     assert abs(unit["latitude"] + 36.8485) < 1e-6 and abs(unit["longitude"] - 174.765) < 1e-6
-    assert ac(client, key, "100 willis")[0]["level"] == "Level 2"
+    level = ac(client, key, "100 willis")[0]
+    assert (level["level"], level["level_type"], level["unit"], level["number"]) == ("2", "Level", None, "100")
     rural = ac(client, key, "1520 kaipara coast")[0]
     assert rural["number_first"] == 1520 and rural["road_type"] == "Highway" and rural["postcode"] == "0871"
     suffix = ac(client, key, "8a oconnell")
-    assert suffix and suffix[0]["number_suffix"] == "A"
+    assert suffix and suffix[0]["number_suffix"] == "A" and suffix[0]["number"] == "8A"
+    assert ac(client, key, "2-4 victoria")[0]["number"] == "2-4"
 
 
 def test_retired_addresses_are_not_loaded(client, key):
@@ -57,7 +61,8 @@ def test_australian_addresses(client, key):
     sydney = ac(client, key, "1 martin pl sydney", country="AU")[0]
     assert sydney["id"] == "AU:GANSW700000001" and sydney["country"] == "AU"
     assert sydney["full_address"] == "Unit 12, Level 5, 1 Martin Place, Sydney NSW 2000"
-    assert (sydney["unit"], sydney["level"], sydney["state"], sydney["postcode"]) == ("Unit 12", "Level 5", "NSW", "2000")
+    assert (sydney["unit"], sydney["unit_type"], sydney["level"], sydney["level_type"]) == ("12", "Unit", "5", "Level")
+    assert (sydney["number"], sydney["state"], sydney["postcode"]) == ("1", "NSW", "2000")
     assert sydney["building_name"] == "Martin Place Tower" and sydney["territorial_authority"] is None
     melbourne = ac(client, key, "101 collins", country="au")
     assert [r["id"] for r in melbourne] == ["AU:GAVIC400000001"]  # the alias isn't loaded

@@ -9,7 +9,8 @@ from .errors import ApiError
 
 TABLES = {"NZ": "addresses_nz", "AU": "addresses_au"}
 MAX_LIMIT = 20
-_COLUMNS = ("id, full_address, building_name, unit, level, number, number_first, number_last, number_prefix, number_suffix, "
+_COLUMNS = ("id, full_address, building_name, unit, unit_type, level, level_type, number, number_first, number_last, "
+            "number_prefix, number_suffix, "
             "road, road_name, road_type, road_suffix, suburb_locality, town_city, territorial_authority, state, postcode, "
             "latitude, longitude")
 
@@ -47,11 +48,14 @@ _RANGE = re.compile(r"^(\d+)([a-z]?)-(\d+)([a-z]?)$")
 _NUMBER = re.compile(r"^(\d+)([a-z]?)$")
 _LEVEL_WORDS = {"level", "lvl", "floor", "fl"}
 _WORD = re.compile(r"^[a-z0-9]+$")
-# How alike a typed word and a word in the address must be (pg_trgm word_similarity, 0 to 1). The first pass is
-# strict (every word, 0.6: "kauri" doesn't find "Kaukapakapa"); only if it finds nothing does a forgiving pass run
-# (0.45, and one word may miss altogether), so "kauir" finds "kauri" and "smtih st otahuhu" finds Smith Street.
-STRICT = 0.6
+# Pass 1 needs every typed word as it's typed (a substring, through the trigram index: selective and fast). Only when
+# that finds nothing does pass 2 forgive: with several words, any one of them may be wrong or missing (the others must
+# still be there, so the index still narrows it), and with a single word, a word alike to it will do (pg_trgm
+# word_similarity at least FORGIVING): "kauir" finds "kauri", "smtih st otahuhu" finds Smith Street.
 FORGIVING = 0.45
+# Ranking looks at no more than this many matches (those starting with what's typed first): a very general query
+# ("wood") can match a hundred thousand addresses, and the person will type more.
+CANDIDATES = 2000
 _JUNK = re.compile(r"[^a-z0-9/-]")
 
 
@@ -109,7 +113,7 @@ async def autocomplete(conn: AsyncConnection, country: str, q: str, limit: int =
         if p["unit"]:
             order.append("(number_first = :number AND unit_key = :unit) DESC NULLS LAST")
     if p["level"]:
-        order.append("(lower(substring(level FROM '([^ ]+)$')) = :level) DESC NULLS LAST")
+        order.append("(lower(level) = :level) DESC NULLS LAST")
     if p["number"] is not None:
         order.append("(number_first = :number) DESC NULLS LAST")
     order.append("(search_norm LIKE :prefix ESCAPE '\\') DESC")
@@ -117,28 +121,35 @@ async def autocomplete(conn: AsyncConnection, country: str, q: str, limit: int =
         order.append(f"({' + '.join(score)}) DESC")
     order += ["similarity(search_norm, :qn) DESC", "full_address"]
 
-    def query(where: list[str]):
+    def query(where: str):
+        # The candidates first (capped, those starting with what's typed first), then ranked.
         return text(f"""
-            SELECT {_COLUMNS} FROM {t}
-            WHERE {' AND '.join(where)}
+            SELECT {_COLUMNS} FROM (
+                SELECT * FROM {t} WHERE {where}
+                ORDER BY (search_norm LIKE :prefix ESCAPE '\\') DESC
+                LIMIT {CANDIDATES}) candidates
             ORDER BY {', '.join(order)}
             LIMIT :limit""")
 
+    await conn.execute(text("SELECT set_config('statement_timeout', '2s', true)"))
     if not long_words:
         # Nothing long enough for trigrams ("12 k", "2/14"): what's typed as the start of the address (the B-tree index).
-        return [shown(r) for r in (await conn.execute(query(["search_norm LIKE :prefix ESCAPE '\\'"]), params)).all()]
-    # Pass 1: every longer word like a word in the address, in any order (the trigram index answers).
-    await conn.execute(text("SELECT set_config('pg_trgm.word_similarity_threshold', :t, true)"), {"t": str(STRICT)})
-    rows = (await conn.execute(query([f":w{i} <% search_norm" for i in range(len(long_words))] + short_where), params)).all()
+        return [shown(r) for r in (await conn.execute(query("search_norm LIKE :prefix ESCAPE '\\'"), params)).all()]
+    for i, w in enumerate(long_words):
+        params[f"l{i}"] = "%" + escape_like(w) + "%"
+    has = [f"search_norm LIKE :l{i} ESCAPE '\\'" for i in range(len(long_words))]
+    # Pass 1: every word as typed, in any order.
+    rows = (await conn.execute(query(" AND ".join(has + short_where)), params)).all()
     if rows:
         return [shown(r) for r in rows]
-    # Pass 2, only when pass 1 found nothing: looser, and one word may miss (a typo too far gone, or a word not in the
-    # address at all). Still the index: any word's match finds a row, then the count of matching words filters.
+    # Pass 2: forgiving (see FORGIVING).
     await conn.execute(text("SELECT set_config('pg_trgm.word_similarity_threshold', :t, true)"), {"t": str(FORGIVING)})
-    hits = " + ".join(f"(:w{i} <% search_norm)::int" for i in range(len(long_words)))
-    need = max(1, len(long_words) - 1)
-    any_word = "(" + " OR ".join(f":w{i} <% search_norm" for i in range(len(long_words))) + ")"
-    return [shown(r) for r in (await conn.execute(query([any_word, f"({hits}) >= {need}"] + short_where), params)).all()]
+    if len(long_words) == 1:
+        forgiving = ":w0 <% search_norm"
+    else:
+        forgiving = " OR ".join("(" + " AND ".join(h for j, h in enumerate(has) if j != i) + ")" for i in range(len(long_words)))
+    where = " AND ".join([f"({forgiving})"] + short_where)
+    return [shown(r) for r in (await conn.execute(query(where), params)).all()]
 
 
 async def by_id(conn: AsyncConnection, address_id: str) -> dict | None:

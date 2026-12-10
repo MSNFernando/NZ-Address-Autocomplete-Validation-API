@@ -44,7 +44,11 @@ def test_api_keys_are_required_revocable_and_limited(client, make_key, dsn):
         conn.execute("INSERT INTO plans (name, daily_limit) VALUES ('tiny', 2) ON CONFLICT DO NOTHING")
     made = make_key(plan="tiny")
     h = {"Authorization": f"Bearer {made['key']}"}
-    assert [client.get("/api/autocomplete", params={"q": "kauri"}, headers=h).status_code for _ in range(3)] == [200, 200, 429]
+    answers = [client.get("/api/autocomplete", params={"q": "kauri"}, headers=h) for _ in range(3)]
+    assert [a.status_code for a in answers] == [200, 200, 429]
+    assert answers[1].headers["X-RateLimit-Remaining"] == "0"
+    assert answers[2].json()["error"]["code"] == "limited" and int(answers[2].headers["Retry-After"]) > 0
+    assert answers[2].headers["X-RateLimit-Limit"] == "2"
     usage = client.get("/api/admin/usage", headers=admin_headers()).json()
     mine = next(k for k in usage["keys"] if k["id"] == made["id"])
     assert mine["requests"] == 3 and mine["daily_limit"] == 2 and "key" not in mine

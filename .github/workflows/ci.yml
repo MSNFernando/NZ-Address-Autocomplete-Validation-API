@@ -22,11 +22,28 @@ jobs:
       # testcontainers starts PostgreSQL in Docker, which the runner has.
       - run: pytest -q
 
+  openapi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lint the API description
+        run: npx --yes @stoplight/spectral-cli@6.17.1 lint openapi/address-api.yaml openapi/address-api-admin.yaml --fail-severity=warn
+      - name: The Postman collection is built from the current spec
+        working-directory: postman
+        run: |
+          npm ci
+          npm run build
+          git diff --exit-code -- address-api.postman_collection.json || {
+            echo "::error::openapi/address-api.yaml changed: run 'npm ci && npm run build' in postman/ and commit the collection"; exit 1; }
+
   images:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -q backend
+      - run: docker build -q -f backend/Dockerfile .
       - run: docker build -q importer
 
   frontend:

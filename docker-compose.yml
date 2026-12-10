@@ -1,9 +1,8 @@
-# The address API, its database and Redis, and the importer. Only the API is published, and only on the host's
-# loopback (API_PORT, default 3001): put a TLS reverse proxy in front (README). Postgres and Redis are reachable only on
-# the compose network. Every password must be set in .env: nothing here has a default.
+# Local development: the API, a PostgreSQL 17 (PostGIS image, like the managed one) and the importer. Production runs
+# only the API against a managed PostgreSQL: deploy/compose.production.yml. The API is published only on loopback.
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgis/postgis:17-3.5-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-nz_addresses}
@@ -11,44 +10,30 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./deploy/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 20
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}", "--save", "60", "1",
-              "--loglevel", "warning", "--maxmemory", "100mb", "--maxmemory-policy", "allkeys-lru"]
-    volumes:
-      - redis_data:/data
-
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_started
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-apiuser}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-nz_addresses}
-      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      DATABASE_SSLMODE: disable
       ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in .env}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
-      # The proxy reaches the container through Docker's bridge, so its address isn't 127.0.0.1 inside it.
       FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
       BILLING_PROVIDER: ${BILLING_PROVIDER:-none}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
-      STRIPE_PRICE_STARTER_MONTHLY: ${STRIPE_PRICE_STARTER_MONTHLY:-}
-      STRIPE_PRICE_STARTER_ANNUAL: ${STRIPE_PRICE_STARTER_ANNUAL:-}
-      STRIPE_PRICE_PRO_MONTHLY: ${STRIPE_PRICE_PRO_MONTHLY:-}
-      STRIPE_PRICE_PRO_ANNUAL: ${STRIPE_PRICE_PRO_ANNUAL:-}
-      STRIPE_PRICE_ENTERPRISE_MONTHLY: ${STRIPE_PRICE_ENTERPRISE_MONTHLY:-}
-      STRIPE_PRICE_ENTERPRISE_ANNUAL: ${STRIPE_PRICE_ENTERPRISE_ANNUAL:-}
     ports:
       - "127.0.0.1:${API_PORT:-3001}:3001"
     read_only: true
@@ -56,7 +41,7 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
-  # On demand, never left running: docker compose run --rm importer nz   (or: au; or: nz --file /data/<file>)
+  # On demand: docker compose --profile tools run --rm importer nz   (or: au; or: nz --file /data/<file>)
   importer:
     build: ./importer
     profiles: [tools]
@@ -65,6 +50,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-apiuser}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-nz_addresses}
+      DATABASE_SSLMODE: disable
       LINZ_API_KEY: ${LINZ_API_KEY:-}
       GNAF_CORE_URL: ${GNAF_CORE_URL:-}
       TMPDIR: /work
@@ -84,5 +70,4 @@ services:
 
 volumes:
   pgdata:
-  redis_data:
   import_work:

@@ -11,50 +11,67 @@ What it does:
 - **Units, written any way:** "2/14", "Flat 2, 14", "Unit 2 14", "Apt 2 14".
 - **Verify:** is this an address on the register?
 - **Lookup by ID.**
-- **API keys and plans:** per-key daily limits, and optional billing.
+- **API keys and plans:** per-key daily limits, counted in PostgreSQL, and optional billing.
 
 The stack:
-- **FastAPI** for the API.
-- **PostgreSQL** with `pg_trgm`, for the data and search.
-- **Redis**, for the daily request counts.
+- **FastAPI** for the API: one small container, non-root and read-only.
+- **PostgreSQL 17** with `pg_trgm`, for the data, the search and the per-key request counts. There's no Redis.
 - **A Python importer**, for LINZ and G-NAF.
 - **Next.js**, for an admin demo.
 
-## Running it
+## Running it in production
 
-It's built to run on one VM behind a TLS reverse proxy (Caddy, nginx, or a platform's HTTPS edge). Compose publishes
-only the API, and only on `127.0.0.1:${API_PORT}`. PostgreSQL and Redis stay on the compose network.
+The shape:
+- **The API:** one container on an Ubuntu VM, behind a TLS edge (Caddy, nginx, or a platform's HTTPS edge). It listens
+  only on `127.0.0.1:${API_PORT}`.
+- **The data:** a managed PostgreSQL 17, reached over the private network with TLS.
+- **The importer:** runs on demand from cron.
 
-```bash
-git clone https://github.com/MSNFernando/NZ-Address-Autocomplete-Validation-API.git
-cd NZ-Address-Autocomplete-Validation-API
-cp sample.env .env && chmod 600 .env    # fill in the passwords, ADMIN_TOKEN, ALLOWED_ORIGINS, LINZ_API_KEY
-docker compose up -d --build            # migrates the database on start
-docker compose --profile tools run --rm importer nz    # LINZ
-docker compose --profile tools run --rm importer au    # G-NAF Core (see Sizing for how long)
-curl -s https://addresses.example.nz/api/status
-```
+1. **Once, a database admin** creates the database and its user, then the one extension the API needs:
+   ```sql
+   CREATE ROLE address_api LOGIN PASSWORD '…';
+   CREATE DATABASE addresses OWNER address_api;
+   \c addresses
+   CREATE EXTENSION IF NOT EXISTS pg_trgm;
+   ```
+   The API's user needs no superuser rights. It owns its tables, and creates, renames and drops them during refreshes.
+   PostGIS, `unaccent`, `pgcrypto` and `uuid-ossp` aren't needed: search folds macrons with the built-in
+   `translate()`, and IDs use the built-in `gen_random_uuid()`.
+2. **On the VM:**
+   ```bash
+   git clone https://github.com/MSNFernando/NZ-Address-Autocomplete-Validation-API.git /srv/address-api && cd /srv/address-api
+   cp deploy/production.env.example deploy/.env && chmod 600 deploy/.env    # DATABASE_URL, DATABASE_SSLMODE, ADMIN_TOKEN, …
+   docker compose -f deploy/compose.production.yml --env-file deploy/.env up -d --build    # migrates on start
+   docker compose -f deploy/compose.production.yml --env-file deploy/.env --profile tools run --rm importer nz
+   docker compose -f deploy/compose.production.yml --env-file deploy/.env --profile tools run --rm importer au
+   ```
+3. **The edge** sends `https://addresses.example.nz` to `127.0.0.1:3001`. With Caddy:
+   ```
+   addresses.example.nz {
+       reverse_proxy 127.0.0.1:3001
+   }
+   ```
 
-A minimal Caddyfile:
+The image has a healthcheck (`/api/status`).
 
-```
-addresses.example.nz {
-    reverse_proxy 127.0.0.1:3001
-}
-```
+**Local development:** `cp sample.env .env`, then `docker compose up -d --build`. This runs PostgreSQL 17 (PostGIS) in a
+container, with `pg_trgm` created by `deploy/initdb/`. Then run `docker compose --profile tools run --rm importer nz
+--file /data/…`.
 
-### Settings (`.env`)
+### Settings
 
 | Setting | |
 |---|---|
-| `POSTGRES_PASSWORD`, `REDIS_PASSWORD` | Required. Compose won't start without them. |
+| `DATABASE_URL` | The managed PostgreSQL: `postgresql://user:password@host:5432/addresses`. |
+| `DATABASE_SSLMODE` | `require` (the default: encrypted), `verify-full` (encrypted, and the server's certificate and name are checked) or `disable` (local development only). |
+| `DATABASE_SSLROOTCERT` | For `verify-full`: the database's CA certificate (put it in `deploy/certs/`, use `/certs/db-ca.pem`). |
 | `ADMIN_TOKEN` | Required, at least 32 characters. Used for key management. |
 | `ALLOWED_ORIGINS` | Sites allowed to call the API from a browser: comma-separated exact origins. Empty means none. `*` is refused. |
-| `API_PORT` | Loopback port for the proxy. Default 3001. |
+| `API_PORT` | Loopback port for the edge. Default 3001. |
 | `LINZ_API_KEY` | A LINZ Data Service key with export access, for `importer nz`. |
 | `GNAF_CORE_URL` | Optional. A specific G-NAF Core zip. By default, the newest is found on data.gov.au. |
 | `BILLING_PROVIDER` | `none` (default: the admin manages keys) or `stripe`. |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_<PLAN>` | With `BILLING_PROVIDER=stripe`. Each price is mapped to its plan. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_<PLAN>` | With `BILLING_PROVIDER=stripe`. |
 
 No credential is ever accepted in a URL. Any request with `admin_token`, `api_key`, `key`, `token` or `access_token` in
 its query string is refused (`400 credentials_in_url`).
@@ -77,7 +94,8 @@ curl -s https://addresses.example.nz/api/admin/usage -H "$A"                    
 ```
 
 Plans are rows in the `plans` table, which is the one list. The rate limiter reads each plan's `daily_limit`, and the
-billing provider maps prices onto plans.
+billing provider maps prices onto plans. Requests are counted in `usage_counts` (one row per key per UTC day, one
+atomic upsert per request). Old days can be deleted whenever you like.
 
 | Plan | Requests per day (UTC) |
 |---|---|
@@ -89,7 +107,16 @@ billing provider maps prices onto plans.
 ## The API
 
 Every address call takes the key as `Authorization: Bearer nza_live_…`, and `country` is `NZ` (the default) or `AU`.
-Errors are always `{"error": {"code", "message"}}`. Interactive docs are at `/api/docs`.
+Errors are always `{"error": {"code", "message"}}`. Every response to a keyed request carries `X-RateLimit-Limit`,
+`X-RateLimit-Remaining` and `X-RateLimit-Reset`; over the day's allowance, `429 limited` with `Retry-After`.
+
+**The description, for integrating:**
+
+| | |
+|---|---|
+| [`openapi/address-api.yaml`](openapi/address-api.yaml) | OpenAPI 3.1, the public endpoints. Written by hand, it's the one source of truth: the API serves it at `/api/openapi.json` and `/api/openapi.yaml`, with Swagger UI at `/api/docs`, and the tests check it matches the code (every route, parameter and response schema). Linted with Spectral in CI. |
+| [`openapi/address-api-admin.yaml`](openapi/address-api-admin.yaml) | Internal: key management and billing webhooks. Not served. |
+| [`postman/address-api.postman_collection.json`](postman/address-api.postman_collection.json) | A Postman collection built from the spec (NZ and AU examples), with [`postman/address-api.postman_environment.json`](postman/address-api.postman_environment.json) for `{{baseUrl}}` and `{{apiKey}}`. After changing the spec: `cd postman && npm ci && npm run build`. CI fails if it's out of date. |
 
 **Autocomplete:** `GET /api/autocomplete?q=2/14 smith st otahuhu&country=NZ&limit=10` (`limit` is 1 to 20).
 
@@ -143,17 +170,18 @@ guards against a truncated download. Every run is recorded in `data_refreshes`, 
   before offering AU verification for mailing. Attribution: *"Incorporates or developed using G-NAF Core © Geoscape
   Australia licensed by the Commonwealth of Australia under the Open G-NAF Core End User Licence Agreement."*
 - **From a file:**
-  1. Put the file in `./data`.
+  1. Put the file in `./data` (it's ignored by git).
   2. Run `docker compose --profile tools run --rm importer nz --file /data/nz-addresses.csv` (CSV or zip). For
      Australia, use `importer au --file /data/G-NAF_Core.zip`.
 
-**Schedule** (cron on the host, as the user that runs compose):
+**Schedule** (cron on the VM, as the user that runs compose):
 
 ```cron
+C="docker compose -f deploy/compose.production.yml --env-file deploy/.env --profile tools run --rm importer"
 # NZ weekly, Sunday 03:00
-0 3 * * 0   cd /srv/address-api && docker compose --profile tools run --rm importer nz >> /var/log/address-import.log 2>&1
+0 3 * * 0   cd /srv/address-api && $C nz >> /var/log/address-import.log 2>&1
 # AU quarterly (G-NAF releases in Feb, May, Aug, Nov), the 20th of the month after, 03:30
-30 3 20 3,6,9,12 *   cd /srv/address-api && docker compose --profile tools run --rm importer au >> /var/log/address-import.log 2>&1
+30 3 20 3,6,9,12 *   cd /srv/address-api && $C au >> /var/log/address-import.log 2>&1
 ```
 
 A failed run leaves the current data in place. Check `/api/status` (`refreshed_at`) from your monitoring.

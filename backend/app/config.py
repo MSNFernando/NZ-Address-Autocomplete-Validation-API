@@ -10,11 +10,22 @@ def _required(name: str) -> str:
     return value
 
 
+SSL_MODES = ("disable", "require", "verify-full")
+
+
+@dataclass(frozen=True)
+class DatabaseSsl:
+    """TLS to PostgreSQL: disable (local development), require (encrypted, server not verified) or verify-full
+    (encrypted, server certificate checked against root_cert and its host name)."""
+    mode: str = "require"
+    root_cert: str | None = None
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str
-    redis_url: str
     admin_token: str
+    database_ssl: DatabaseSsl = DatabaseSsl()
     allowed_origins: list[str] = field(default_factory=list)
     # How plans are paid for: "none" (keys managed by the admin) or "stripe".
     billing_provider: str = "none"
@@ -32,6 +43,12 @@ class Settings:
         url = _required("DATABASE_URL")
         if url.startswith("postgresql://"):
             url = "postgresql+asyncpg://" + url[len("postgresql://"):]
+        mode = (os.getenv("DATABASE_SSLMODE") or "require").strip().lower()
+        if mode not in SSL_MODES:
+            raise RuntimeError(f"DATABASE_SSLMODE is one of {', '.join(SSL_MODES)}")
+        root = os.getenv("DATABASE_SSLROOTCERT") or None
+        if mode == "verify-full" and not root:
+            raise RuntimeError("DATABASE_SSLMODE=verify-full needs DATABASE_SSLROOTCERT (the CA certificate file)")
         origins = [o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
         if "*" in origins:
             raise RuntimeError("ALLOWED_ORIGINS lists the sites allowed to call the API from a browser; '*' isn't allowed")
@@ -44,7 +61,7 @@ class Settings:
             _required("STRIPE_WEBHOOK_SECRET")
         return Settings(
             database_url=url,
-            redis_url=_required("REDIS_URL"),
+            database_ssl=DatabaseSsl(mode, root),
             admin_token=admin,
             allowed_origins=origins,
             billing_provider=provider,

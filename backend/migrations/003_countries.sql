@@ -33,9 +33,11 @@ CREATE TABLE addresses_nz (
   source_id             TEXT NOT NULL,
   full_address          TEXT NOT NULL,
   building_name         TEXT,
-  unit                  TEXT,                       -- "Unit 3", "Flat 2"
-  level                 TEXT,                       -- "Level 2"
-  number                TEXT,                       -- as written: "12A", "12-14", "R1/123"
+  unit                  TEXT,                       -- the unit's own number or letter: "2", "2B"
+  unit_type             TEXT,                       -- "Flat", "Unit", "Apartment", "Shop"
+  level                 TEXT,                       -- "5"
+  level_type            TEXT,                       -- "Level", "Floor"
+  number                TEXT,                       -- the street number only: "14", "14A", "14-16" (never "2/14")
   number_first          INTEGER,
   number_last           INTEGER,
   number_prefix         TEXT,
@@ -52,18 +54,20 @@ CREATE TABLE addresses_nz (
   latitude              NUMERIC(10, 8),
   longitude             NUMERIC(11, 8),
   search_norm           TEXT GENERATED ALWAYS AS (addr_norm(full_address)) STORED,
-  -- The unit's own number or letter ("Flat 2B" is 2b), to rank an exact unit first.
-  unit_key              TEXT GENERATED ALWAYS AS (lower(substring(unit FROM '([^ ]+)$'))) STORED
+  -- The unit lower-cased, to rank an exact unit first.
+  unit_key              TEXT GENERATED ALWAYS AS (lower(unit)) STORED
 );
 CREATE TABLE addresses_au (LIKE addresses_nz INCLUDING ALL);
 
 -- An existing install's LINZ data moves across (current addresses only); the importer refreshes it from then on.
-INSERT INTO addresses_nz (id, source_id, full_address, unit, level, number, number_first, number_last, number_prefix,
-                          number_suffix, road, road_name, road_type, road_suffix, suburb_locality, town_city,
-                          territorial_authority, postcode, latitude, longitude)
+INSERT INTO addresses_nz (id, source_id, full_address, unit, unit_type, level, level_type, number, number_first,
+                          number_last, number_prefix, number_suffix, road, road_name, road_type, road_suffix,
+                          suburb_locality, town_city, territorial_authority, postcode, latitude, longitude)
 SELECT 'NZ:' || address_id, address_id::text, full_address,
-       nullif(concat_ws(' ', unit_type, unit_value), ''), nullif(concat_ws(' ', level_type, level_value), ''),
-       full_address_number, address_number, address_number_high, address_number_prefix, address_number_suffix,
+       nullif(unit_value, ''), nullif(unit_type, ''), nullif(level_value, ''), nullif(level_type, ''),
+       nullif(concat(address_number_prefix, address_number, address_number_suffix,
+                     CASE WHEN address_number_high IS NOT NULL THEN '-' || address_number_high END), ''),
+       address_number, address_number_high, address_number_prefix, address_number_suffix,
        full_road_name, road_name, road_type_name, road_suffix, suburb_locality, town_city, territorial_authority,
        nullif(postcode, ''), gd2000_ycoord, gd2000_xcoord
 FROM addresses

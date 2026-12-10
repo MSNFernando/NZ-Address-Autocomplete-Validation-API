@@ -1,11 +1,13 @@
 """Loading a country's addresses without downtime: into <table>_staging, indexed, then swapped in one short transaction.
 Each refresh is recorded in data_refreshes, which /api/status reads."""
 import io
+import os
 from typing import Iterable
 
 import psycopg
 
-COLUMNS = ("id", "source_id", "full_address", "building_name", "unit", "level", "number", "number_first", "number_last",
+COLUMNS = ("id", "source_id", "full_address", "building_name", "unit", "unit_type", "level", "level_type", "number",
+           "number_first", "number_last",
            "number_prefix", "number_suffix", "road", "road_name", "road_type", "road_suffix", "suburb_locality", "town_city",
            "territorial_authority", "state", "postcode", "latitude", "longitude")
 TABLES = {"NZ": "addresses_nz", "AU": "addresses_au"}
@@ -15,11 +17,22 @@ class TooFewRows(RuntimeError):
     pass
 
 
+def connect_args() -> dict:
+    """TLS to PostgreSQL, as the API does: DATABASE_SSLMODE (disable, require, verify-full) and DATABASE_SSLROOTCERT."""
+    mode = (os.getenv("DATABASE_SSLMODE") or "require").strip().lower()
+    out = {"sslmode": mode}
+    if os.getenv("DATABASE_SSLROOTCERT"):
+        out["sslrootcert"] = os.environ["DATABASE_SSLROOTCERT"]
+    return out
+
+
 def load(dsn: str, country: str, rows: Iterable[tuple], source: str, release: str | None, force: bool = False,
-         log=print) -> int:
+         log=print, connect: dict | None = None) -> int:
     table = TABLES[country]
     staging = f"{table}_staging"
-    with psycopg.connect(dsn, autocommit=True) as conn:
+    # The same database user as the API (it owns the tables): no superuser rights, only to create, rename and drop
+    # its own tables.
+    with psycopg.connect(dsn, autocommit=True, **(connect or {})) as conn:
         refresh = conn.execute("INSERT INTO data_refreshes (source, country, release) VALUES (%s, %s, %s) RETURNING id",
                                (source, country, release)).fetchone()[0]
         try:

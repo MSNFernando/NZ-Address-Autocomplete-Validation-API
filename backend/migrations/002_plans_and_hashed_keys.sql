@@ -17,14 +17,13 @@ ALTER TABLE api_keys ADD CONSTRAINT api_keys_plan_fkey FOREIGN KEY (plan) REFERE
 
 -- Keys are stored as SHA-256 hashes; the key itself is shown once, when it's made. Existing keys keep working: they're
 -- hashed here and the plain text dropped. key_prefix is what's shown to identify a key (never enough to use it).
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
 ALTER TABLE api_keys ADD COLUMN key_hash TEXT;
 ALTER TABLE api_keys ADD COLUMN key_prefix TEXT;
 ALTER TABLE api_keys ADD COLUMN mode TEXT NOT NULL DEFAULT 'live' CHECK (mode IN ('live', 'test'));
 ALTER TABLE api_keys ADD COLUMN name TEXT;
 ALTER TABLE api_keys ADD COLUMN revoked_at TIMESTAMPTZ;
 ALTER TABLE api_keys ADD COLUMN last_used_at TIMESTAMPTZ;
-UPDATE api_keys SET key_hash = encode(digest(key, 'sha256'), 'hex'), key_prefix = left(key, 8);
+UPDATE api_keys SET key_hash = encode(sha256(convert_to(key, 'UTF8')), 'hex'), key_prefix = left(key, 8);
 ALTER TABLE api_keys ALTER COLUMN key_hash SET NOT NULL;
 ALTER TABLE api_keys ALTER COLUMN key_prefix SET NOT NULL;
 ALTER TABLE api_keys ADD CONSTRAINT api_keys_key_hash_key UNIQUE (key_hash);
@@ -40,3 +39,13 @@ CREATE TABLE data_refreshes (
   ok          BOOLEAN NOT NULL DEFAULT false,
   detail      TEXT
 );
+
+-- Requests per key per UTC day: the rate limit and the usage figures. One upsert per request
+-- (INSERT … ON CONFLICT DO UPDATE SET requests = requests + 1 RETURNING requests). Old days can be deleted any time.
+CREATE TABLE usage_counts (
+  key_id   UUID NOT NULL REFERENCES api_keys (id) ON DELETE CASCADE,
+  day      DATE NOT NULL,
+  requests INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (key_id, day)
+);
+CREATE INDEX usage_counts_day ON usage_counts (day);

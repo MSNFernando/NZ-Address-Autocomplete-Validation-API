@@ -43,3 +43,6 @@ nohup.out
 
 # Files for the importer (address data): never committed
 data/
+
+# Postman build tooling
+postman/node_modules/

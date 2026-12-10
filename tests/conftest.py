@@ -3,7 +3,7 @@ import hashlib
 import sys
 from pathlib import Path
 
-import fakeredis
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from testcontainers.community.postgres import PostgresContainer
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "importer")]
 
 from address_import import gnaf, linz, swap  # noqa: E402
-from app.config import Settings  # noqa: E402
+from app.config import DatabaseSsl, Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -28,14 +28,18 @@ def postgres():
 
 @pytest.fixture(scope="session")
 def dsn(postgres):
-    return postgres.replace("postgresql+psycopg2://", "postgresql://")
+    url = postgres.replace("postgresql+psycopg2://", "postgresql://")
+    # What a database admin does once on a managed database (README): the app's migrations don't create extensions.
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+    return url
 
 
 @pytest.fixture(scope="session")
 def client(dsn):
-    settings = Settings(database_url=dsn.replace("postgresql://", "postgresql+asyncpg://"), redis_url="redis://unused",
-                        admin_token=ADMIN, allowed_origins=[ORIGIN])
-    app = create_app(settings, redis=fakeredis.FakeAsyncRedis(decode_responses=True))
+    settings = Settings(database_url=dsn.replace("postgresql://", "postgresql+asyncpg://"), admin_token=ADMIN,
+                        database_ssl=DatabaseSsl("disable"), allowed_origins=[ORIGIN])
+    app = create_app(settings)
     with TestClient(app) as c:
         swap.load(dsn, "NZ", linz.rows(FIXTURES / "linz-nz-addresses.csv"), "fixture", "test-nz", log=lambda *_: None)
         swap.load(dsn, "AU", gnaf.rows(FIXTURES / "gnaf-core-sample.psv"), "fixture", "test-au", log=lambda *_: None)

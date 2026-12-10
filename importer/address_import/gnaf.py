@@ -105,8 +105,8 @@ def rows(path: Path):
             pid = (r.get("ADDRESS_DETAIL_PID") or "").strip()
             if not pid:
                 continue
-            unit = _join(_title(r.get("FLAT_TYPE")), (r.get("FLAT_NUMBER") or "").strip() or None)
-            level = _join(_title(r.get("LEVEL_TYPE")), (r.get("LEVEL_NUMBER") or "").strip() or None)
+            unit_type, unit = _title(r.get("FLAT_TYPE")), (r.get("FLAT_NUMBER") or "").strip() or None
+            level_type, level = _title(r.get("LEVEL_TYPE")), (r.get("LEVEL_NUMBER") or "").strip() or None
             first, last = (r.get("NUMBER_FIRST") or "").strip(), (r.get("NUMBER_LAST") or "").strip()
             prefix, number_first, suffix = _split_number(first)
             _, number_last, _ = _split_number(last)
@@ -118,11 +118,12 @@ def rows(path: Path):
             locality, state, postcode = _title(r.get("LOCALITY_NAME")), (r.get("STATE") or "").strip() or None, (r.get("POSTCODE") or "").strip() or None
             building = _title(r.get("BUILDING_NAME"))
             street_part = _join(number, road)
-            full = ", ".join(p for p in (unit, level, street_part, _join(locality, state, postcode)) if p)
+            full = ", ".join(p for p in (_join(unit_type, unit), _join(level_type, level), street_part, _join(locality, state, postcode)) if p)
             if not full:
                 continue
             yield (
-                f"AU:{pid}", pid, full, building, unit, level, number, number_first, number_last, prefix, suffix,
+                f"AU:{pid}", pid, full, building, unit, unit_type if unit else None, level, level_type if level else None,
+                number, number_first, number_last, prefix, suffix,
                 road, road_name, road_type, road_suffix, locality, None, None, state, postcode,
                 _num(r.get("LATITUDE")), _num(r.get("LONGITUDE")),
             )
