@@ -69,7 +69,7 @@ const free = plans.find((p) => p.id === 'free')!;
     <div class="container" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between">
       <div style="max-width: 40em">
         <h2 style="font-size: var(--step-2)">Start free, pay as you grow</h2>
-        <p style="color: var(--inverse-muted); margin-top: 6px">Free for {formatNumber(free.daily)} lookups a day. Paid plans are paid by card through LimeStation, Unicron Group's payment platform.</p>
+        <p style="color: var(--inverse-muted); margin-top: 6px">Free for {formatNumber(free.daily)} lookups a day. Paid plans from ${Math.min(...plans.filter((p) => p.monthly).map((p) => p.monthly as number))} a month (NZD, excl. GST), paid by card through LimeStation, Unicron Group's payment platform.</p>
       </div>
       <a class="ug-btn" href="/pricing/">See pricing</a>
     </div>
