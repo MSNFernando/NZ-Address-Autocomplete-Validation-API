@@ -74,7 +74,7 @@ container, with `pg_trgm` created by `deploy/initdb/`. Then run `docker compose 
 | `LIMESTATION_URL` | LimeStation's API. Default: the sandbox, `https://sandbox-api.limestation.unicrongroup.com`. |
 | `LIMESTATION_SECRET_KEY`, `LIMESTATION_WEBHOOK_SECRET`, `LIMESTATION_BRAND` | From LimeStation's dashboard: the secret key (`sk_test_…`), the signing secret of the webhook endpoint pointing at `/webhook/limestation` (`whsec_…`), and the brand (`brd_…`). |
 | `SITE_URL` | Where customers come back to after paying (the website). |
-| `PLAN_PRICES` | Plans for sale and their prices in cents, NZD, each period: `starter_monthly=2900,pro_monthly=9900`. Unpriced plans aren't sold. |
+| `PLAN_PRICES` | Plans for sale and their prices in cents, NZD, each period: `starter_monthly=1900,pro_monthly=3900,enterprise_monthly=6900` (the current prices). Unpriced plans aren't sold. |
 | `BILLING_GRACE_DAYS`, `BILLING_RETRY_DAYS` | A failed renewal keeps the plan 30 days, retried after 1, 3, 7 and 14 days (the defaults). |
 
 No credential is ever accepted in a URL. Any request with `admin_token`, `api_key`, `key`, `token` or `access_token` in
