@@ -18,18 +18,19 @@ export type Plan = {
   daily: number;
   /** NZD a month, excluding GST. null: not set yet (shown as a placeholder). */
   monthly: number | null;
+  /** NZD a year, excluding GST: 20% off twelve months (owner, 11 Dec 2026). */
   yearly: number | null;
   features: string[];
   cta: { label: string; href: string };
   featured?: boolean;
 };
 
-/** The plans, matching the API's plan limits. Prices NZD a month excl. GST, set by the owner (11 Dec 2026); yearly not set yet. */
+/** The plans, matching the API's plan limits. Prices NZD excl. GST, set by the owner (11 Dec 2026); paying yearly is 20% off twelve months. */
 export const plans: Plan[] = [
   { id: 'free', name: 'Free', daily: 100, monthly: 0, yearly: 0, features: ['Autocomplete, verify and lookups', 'One API key', 'No card needed'], cta: { label: 'Get a free key', href: '/account/' } },
-  { id: 'starter', name: 'Starter', daily: 1000, monthly: 19, yearly: null, features: ['Everything in Free', 'Up to 5 API keys', 'Usage by key'], cta: { label: 'Choose Starter', href: '/account/?plan=starter' } },
-  { id: 'pro', name: 'Pro', daily: 10000, monthly: 39, yearly: null, features: ['Everything in Starter', 'Keys limited to your websites', 'Email support'], cta: { label: 'Choose Pro', href: '/account/?plan=pro' }, featured: true },
-  { id: 'enterprise', name: 'Enterprise', daily: 100000, monthly: 69, yearly: null, features: ['Everything in Pro', 'Bulk checking of address lists', 'Invoice billing on request'], cta: { label: 'Choose Enterprise', href: '/account/?plan=enterprise' } },
+  { id: 'starter', name: 'Starter', daily: 1000, monthly: 19, yearly: 182.4, features: ['Everything in Free', 'Up to 5 API keys', 'Usage by key'], cta: { label: 'Choose Starter', href: '/account/?plan=starter' } },
+  { id: 'pro', name: 'Pro', daily: 10000, monthly: 39, yearly: 374.4, features: ['Everything in Starter', 'Keys limited to your websites', 'Email support'], cta: { label: 'Choose Pro', href: '/account/?plan=pro' }, featured: true },
+  { id: 'enterprise', name: 'Enterprise', daily: 100000, monthly: 69, yearly: 662.4, features: ['Everything in Pro', 'Bulk checking of address lists', 'Invoice billing on request'], cta: { label: 'Choose Enterprise', href: '/account/?plan=enterprise' } },
 ];
 
 export const nav = [
@@ -49,3 +50,7 @@ export const docsNav = [
 ];
 
 export const formatNumber = (n: number) => new Intl.NumberFormat('en-NZ').format(n);
+
+/** Dollars as shown: whole dollars bare, cents to two places ($182.40). */
+export const formatDollars = (n: number) =>
+  n === 0 ? '$0' : `$${new Intl.NumberFormat('en-NZ', Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;

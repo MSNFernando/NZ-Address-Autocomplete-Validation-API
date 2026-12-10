@@ -37,7 +37,9 @@ export default function AccountApp({ client = realAccount, location = typeof win
   if (state === 'loading') return <p className="muted" style={{ padding: 32 }}>Loading your account…</p>;
   if (state === 'signed-out' || !me) return <SignIn client={client} error={error} />;
 
-  const wanted = new URLSearchParams(location?.search ?? '').get('plan');
+  const params = new URLSearchParams(location?.search ?? '');
+  const wanted = params.get('plan');
+  const period: 'month' | 'year' = params.get('period') === 'year' ? 'year' : 'month';
   return (
     <div className="app">
       <nav className="app__nav" aria-label="Account">
@@ -58,7 +60,7 @@ export default function AccountApp({ client = realAccount, location = typeof win
       <div className="app__main">
         {section === 'overview' && <Overview me={me} />}
         {section === 'keys' && <Keys client={client} />}
-        {section === 'billing' && <BillingView client={client} wanted={wanted} assign={(u) => location?.assign(u)} />}
+        {section === 'billing' && <BillingView client={client} wanted={wanted} period={period} assign={(u) => location?.assign(u)} />}
       </div>
     </div>
   );
@@ -230,7 +232,7 @@ function Keys({ client }: { client: Client }) {
   );
 }
 
-function BillingView({ client, wanted, assign }: { client: Client; wanted: string | null; assign: (url: string) => void }) {
+function BillingView({ client, wanted, period, assign }: { client: Client; wanted: string | null; period: 'month' | 'year'; assign: (url: string) => void }) {
   const [billing, setBilling] = useState<Billing | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -248,7 +250,7 @@ function BillingView({ client, wanted, assign }: { client: Client; wanted: strin
     }
   };
   if (!billing) return error ? <p className="notice notice--danger">{error}</p> : <p className="muted">Loading billing…</p>;
-  const choice = plans.find((p) => p.id === wanted && p.id !== billing.plan && p.id !== 'free' && p.id !== 'enterprise');
+  const choice = plans.find((p) => p.id === wanted && p.id !== billing.plan && p.id !== 'free');
   return (
     <section className="ug-card" aria-labelledby="billing-title" style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
       <div style={{ flex: '1 1 280px', minWidth: 0 }}>
@@ -260,7 +262,7 @@ function BillingView({ client, wanted, assign }: { client: Client; wanted: strin
           <dt className="muted">Card</dt><dd style={{ margin: 0 }}>{billing.card ? `${billing.card.brand} •• ${billing.card.last4}` : 'None'}</dd>
         </dl>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-          {choice && <button className="ug-btn ug-btn--primary" type="button" disabled={busy} onClick={() => go({ plan: choice.id })}>Move to {choice.name}</button>}
+          {choice && <button className="ug-btn ug-btn--primary" type="button" disabled={busy} onClick={() => go({ plan: choice.id, period })}>Move to {choice.name}{period === 'year' ? ', paid yearly' : ''}</button>}
           <a className="ug-btn" href="/pricing/">Compare plans</a>
           {billing.card && <button className="ug-btn" type="button" disabled={busy} onClick={() => go({ update_card: true })}>Change card</button>}
         </div>

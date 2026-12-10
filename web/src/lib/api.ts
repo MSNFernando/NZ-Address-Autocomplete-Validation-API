@@ -113,7 +113,8 @@ export const account = {
   revokeKey: (id: string, o: Options = {}) => request<void>(`/api/account/keys/${encodeURIComponent(id)}/revoke`, { method: 'POST', fetcher: o.fetcher, base: o.base }),
   billing: (o: Options = {}) => request<Billing>('/api/account/billing', { fetcher: o.fetcher, base: o.base }),
   /** Starts LimeStation's hosted checkout for a plan, or for a new card; the browser goes to the returned url. */
-  checkout: (body: { plan?: Plan['id']; update_card?: boolean }, o: Options = {}) =>
+  /** period: how often it's charged; yearly is 20% off twelve months (owner, 11 Dec 2026). The API's plan is `<plan>_monthly` or `<plan>_annual`. */
+  checkout: (body: { plan?: Plan['id']; period?: 'month' | 'year'; update_card?: boolean }, o: Options = {}) =>
     request<{ url: string }>('/api/account/billing/checkout', { method: 'POST', body: JSON.stringify(body), fetcher: o.fetcher, base: o.base }),
 };
 
