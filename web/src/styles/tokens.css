@@ -1,0 +1,102 @@
+/*
+ * Unicron Group Design System tokens (shadcn names), light and dark. Every colour on the site comes from here.
+ * Dark follows the visitor's system setting. Spacing and type scales are fluid (the Ferrow theme's idea).
+ */
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --background-subtle: #f7f8f4;
+  --foreground: #17221a;
+  --foreground-secondary: #3d4740;
+  --muted-foreground: #5c665e;
+  --card: #ffffff;
+  --secondary: #eef0ea;
+  --sidebar: #fbfcf9;
+  --border: #e3e6df;
+  --border-subtle: #eef0ea;
+  --input: #8a958c;
+  --control-border: #d5dbd0;
+  --input-fill: #f4f6f1;
+  --primary: #3f6212;
+  --primary-foreground: #ffffff;
+  --brand: #a3e635;
+  --brand-foreground: #17221a;
+  --accent: #ecf6dc;
+  --accent-foreground: #3f6212;
+  --inverse: #17221a;
+  --inverse-foreground: #ffffff;
+  --inverse-muted: #a8b5a6;
+  --inverse-border: #2c3a2f;
+  --ring: var(--primary);
+  --success-subtle: #dcfce7;
+  --success-foreground: #14532d;
+  --warning-subtle: #fef3c7;
+  --warning-foreground: #78350f;
+  --danger-subtle: #fee2e2;
+  --danger-foreground: #7f1d1d;
+  --info-subtle: #e0e7ff;
+  --info-foreground: #312e81;
+  --grid-line: rgb(23 34 26 / 6%);
+
+  --font-sans: "Manrope Variable", Manrope, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --step--1: 0.8125rem;
+  --step-0: 0.9375rem;
+  --step-1: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --step-2: clamp(1.25rem, 1.12rem + 0.6vw, 1.5rem);
+  --step-3: clamp(1.6rem, 1.3rem + 1.3vw, 2.25rem);
+  --step-4: clamp(2.1rem, 1.5rem + 2.7vw, 3.5rem);
+
+  --space-2xs: 0.375rem;
+  --space-xs: 0.625rem;
+  --space-s: 1rem;
+  --space-m: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
+  --space-l: clamp(1.75rem, 1.45rem + 1.2vw, 2.5rem);
+  --space-xl: clamp(2.4rem, 1.9rem + 2vw, 3.75rem);
+  --space-section: clamp(3.5rem, 2.6rem + 4vw, 6rem);
+  --gutter: clamp(1rem, 0.4rem + 2.6vw, 2rem);
+  --container: 1240px;
+
+  --radius-control: 9px;
+  --radius-md: 8px;
+  --radius-xl: 12px;
+  --control-height: 40px;
+  --field-height: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #0f1611;
+    --background-subtle: #131c15;
+    --foreground: #e8ede4;
+    --foreground-secondary: #cdd6c9;
+    --muted-foreground: #a8b5a6;
+    --card: #17221a;
+    --secondary: #232f26;
+    --sidebar: #131c15;
+    --border: #2c3a2f;
+    --border-subtle: #223026;
+    --input: #6f7d72;
+    --control-border: #3d4d40;
+    --input-fill: #1a251c;
+    --primary: #a3e635;
+    --primary-foreground: #17221a;
+    --accent: #24361c;
+    --accent-foreground: #bef264;
+    --inverse: #e8ede4;
+    --inverse-foreground: #17221a;
+    --inverse-muted: #3d4740;
+    --inverse-border: #cdd6c9;
+    --success-subtle: #14361f;
+    --success-foreground: #86efac;
+    --warning-subtle: #3a2a0c;
+    --warning-foreground: #fcd34d;
+    --danger-subtle: #3b1515;
+    --danger-foreground: #fca5a5;
+    --info-subtle: #1e1b4b;
+    --info-foreground: #c7d2fe;
+    --grid-line: rgb(232 237 228 / 6%);
+  }
+}

@@ -1,0 +1,77 @@
+---
+import Base from '../layouts/Base.astro';
+import AddressSearch from '../islands/AddressSearch.tsx';
+import { plans, site, formatNumber } from '../lib/site';
+const free = plans.find((p) => p.id === 'free')!;
+---
+<Base>
+  <section id="demo" class="hero">
+    <div class="grid-texture" aria-hidden="true"></div>
+    <div class="container hero__inner">
+      <div class="hero__copy">
+        <span class="eyebrow">New Zealand and Australia</span>
+        <h1>Every address, found as people type.</h1>
+        <p class="lede">Autocomplete and checking for checkout forms, sign-ups and deliveries. Built on LINZ's official address data for New Zealand, updated weekly, and G-NAF for Australia, updated with each quarterly release.</p>
+        <div class="actions">
+          <a class="ug-btn ug-btn--primary ug-btn--lg" href="/account/">Get a free API key</a>
+          <a class="ug-btn ug-btn--lg" href="/docs/">Read the docs</a>
+        </div>
+        <p class="muted small">{formatNumber(free.daily)} lookups a day free. No card needed to start.</p>
+      </div>
+      <AddressSearch client:visible />
+    </div>
+  </section>
+
+  <section class="section tone-muted">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">What it handles</span>
+        <h2>Addresses the way people actually type them</h2>
+      </div>
+      <div class="card-grid">
+        <article class="ug-card"><span class="feature-num">01</span><h3>Forgiving search</h3><p>"kauri st 12 te aro" finds 12 Kauri Street, Te Aro. Small typos, missing macrons, and St or Street all match.</p></article>
+        <article class="ug-card"><span class="feature-num">02</span><h3>Units and flats</h3><p>2/14, Flat 2, Unit 2 and Level 3 are understood, and the exact unit comes first.</p></article>
+        <article class="ug-card"><span class="feature-num">03</span><h3>Structured, not just text</h3><p>Unit, number, street, suburb, city or state, postcode and coordinates, with a stable ID to check again later.</p></article>
+        <article class="ug-card"><span class="feature-num">04</span><h3>Checked against the official record</h3><p>Verify says whether an address exists, and suggests the closest ones when it doesn't.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <span class="eyebrow">One request</span>
+        <h2 style="font-size: var(--step-3)">Send what they typed. Get addresses back.</h2>
+        <p class="lede">Results come back ranked, ten at a time, served from New Zealand. Save the ID with the address and you can check it again whenever you need to.</p>
+        <ul style="margin: 0; padding-left: 18px; color: var(--foreground-secondary)">
+          <li><code>GET /api/autocomplete</code> as people type</li>
+          <li><code>GET /api/verify</code> before you save</li>
+          <li><code>GET /api/address/&#123;address_id&#125;</code> to read one again</li>
+        </ul>
+        <p><a href="/docs/">Start with the quickstart</a> · <a href="/llms.txt">llms.txt for AI agents</a></p>
+      </div>
+      <pre class="code"><code>curl "{site.apiBase || 'https://api.[YOUR DOMAIN]'}/api/autocomplete?country=NZ&amp;q=2/14+kauri+st" \
+  -H "Authorization: Bearer nza_live_…"
+
+&#123;
+  "results": [&#123;
+    "id": "NZ:2093847", "country": "NZ",
+    "full_address": "Flat 2, 14 Kauri Street, Te Aro, Wellington 6011",
+    "unit": "2", "unit_type": "Flat", "number": "14", "road": "Kauri Street",
+    "suburb_locality": "Te Aro", "town_city": "Wellington",
+    "postcode": "6011", "latitude": -41.2952, "longitude": 174.7756
+  &#125;]
+&#125;</code></pre>
+    </div>
+  </section>
+
+  <section class="section section--compact tone-inverse">
+    <div class="container" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between">
+      <div style="max-width: 40em">
+        <h2 style="font-size: var(--step-2)">Start free, pay as you grow</h2>
+        <p style="color: var(--inverse-muted); margin-top: 6px">Free for {formatNumber(free.daily)} lookups a day. Paid plans from ${Math.min(...plans.filter((p) => p.monthly).map((p) => p.monthly as number))} a month (NZD, excl. GST), paid by card through LimeStation, Unicron Group's payment platform.</p>
+      </div>
+      <a class="ug-btn" href="/pricing/">See pricing</a>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,7 @@
+---
+import Base from '../layouts/Base.astro';
+import AdminApp from '../islands/Admin.tsx';
+---
+<Base title="Admin" noindex>
+  <AdminApp client:only="react" />
+</Base>

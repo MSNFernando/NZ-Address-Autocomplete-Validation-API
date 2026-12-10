@@ -1,0 +1,33 @@
+---
+import Base from './Base.astro';
+import { docsNav } from '../lib/site';
+const { frontmatter = {}, title: propTitle, description: propDescription } = Astro.props as {
+  frontmatter?: { title?: string; description?: string };
+  title?: string;
+  description?: string;
+};
+const title = frontmatter.title ?? propTitle;
+const description = frontmatter.description ?? propDescription;
+const path = Astro.url.pathname;
+const more = [
+  { href: '/docs/fields/', label: 'NZ and AU fields' },
+  { href: '/docs/drop-in/', label: 'Drop-in autocomplete' },
+  { href: '/docs/reference/', label: 'API reference' },
+  { href: '/docs/downloads/', label: 'Spec, Postman and AI' },
+];
+---
+<Base title={title ? `${title}: docs` : 'Docs'} description={description}>
+  <div class="container docs">
+    <nav class="docs__nav" aria-label="Docs">
+      <ul>
+        {[...docsNav.slice(0, 1), ...more.slice(0, 2), ...docsNav.slice(1), ...more.slice(2)].map((n) => (
+          <li><a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+    <article class="docs__body prose">
+      {title && <h1>{title}</h1>}
+      <slot />
+    </article>
+  </div>
+</Base>
