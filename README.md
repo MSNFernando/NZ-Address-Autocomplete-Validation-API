@@ -225,7 +225,51 @@ A failed run leaves the current data in place. Check `/api/status` (`refreshed_a
 
 ## Sizing
 
-SIZING_PLACEHOLDER
+Measured on PostgreSQL 17, on 2 million synthetic Australian-style addresses (a deliberately small vocabulary, which is
+harder on a trigram index than real data):
+
+**Sizes:** 365 bytes per address in all.
+
+| | Per address |
+|---|---|
+| Table | 210 bytes |
+| Trigram index | 61 bytes |
+| Prefix index | 26 bytes |
+| Primary key | 52 bytes |
+
+**Search times** (`EXPLAIN ANALYZE`, best of 5). Every search uses the trigram or prefix index; none sorts all its
+matches.
+
+| Query | Time |
+|---|---|
+| Number, street and locality (pass 1) | 96 ms |
+| With a typo (pass 2, which runs only when pass 1 finds nothing) | 95 ms |
+| A single fuzzy word | 156 ms |
+| A single common word | 62 ms |
+| A short prefix | 3 ms |
+
+**Loading:** 2 million rows took about 8 minutes to load and 1.5 minutes to index. Most of the load time goes on
+normalising each address.
+
+Estimated for the full data. Real addresses have more varied words, so their trigram index is larger: allow about
+twice the synthetic size.
+
+| | NZ (~2.4M current) | AU (~15.5M principal) | Both |
+|---|---|---|---|
+| Disk (table and indexes) | ~1 to 1.3 GB | ~6 to 8 GB | ~7 to 9 GB |
+| Extra disk during a refresh (old and new side by side, plus the download) | +1.3 GB | +8 GB, plus ~2 GB zip | |
+| Trigram indexes (keep these in memory) | ~0.3 GB | ~1.5 to 2.3 GB | ~2.5 GB |
+| Import time | ~10 minutes | ~1 hour | |
+
+**Recommended managed PostgreSQL:**
+- **For NZ and AU:** 2 vCPU, 8 GB RAM (about 2 GB `shared_buffers` and an effective cache that holds the trigram
+  indexes), 30 GB of storage, and `maintenance_work_mem` of 512 MB for the AU index build.
+- **For NZ alone:** 2 GB of RAM and 5 GB of storage.
+
+**Searches on AU:** expect roughly 0.1 to 0.5 s at the 95th percentile. Each search is capped by a 2 s statement
+timeout.
+
+**The API container** needs about 150 MB of RAM (limited to 512 MB in `deploy/compose.production.yml`).
 
 ## Development
 
