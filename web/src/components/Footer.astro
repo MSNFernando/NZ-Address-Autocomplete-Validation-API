@@ -1,0 +1,32 @@
+---
+import Logo from './Logo.astro';
+import { site } from '../lib/site';
+---
+<footer class="site-footer">
+  <div class="container">
+    <div class="site-footer__top">
+      <div style="max-width: 22rem; display: flex; flex-direction: column; gap: 10px">
+        <a class="brand" href="/" style="color: inherit"><Logo size={30} /><span>{site.name}</span></a>
+        <p style="color: var(--inverse-muted)">{site.tagline}</p>
+      </div>
+      <div class="site-footer__cols">
+        <nav aria-labelledby="f-product">
+          <h2 id="f-product">Product</h2>
+          <ul><li><a href="/#demo">Try it</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/account/">Your account</a></li></ul>
+        </nav>
+        <nav aria-labelledby="f-dev">
+          <h2 id="f-dev">Developers</h2>
+          <ul><li><a href="/docs/">Docs</a></li><li><a href="/docs/reference/">API reference</a></li><li><a href="/llms.txt">llms.txt</a></li></ul>
+        </nav>
+        <nav aria-labelledby="f-legal">
+          <h2 id="f-legal">Legal</h2>
+          <ul><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="/docs/data/">Data licences</a></li></ul>
+        </nav>
+      </div>
+    </div>
+    <div class="site-footer__legal">
+      <span>A {site.company} product. {site.legalName}, Wellington, New Zealand.</span>
+      <span>Address data: LINZ (CC BY 4.0) and G-NAF, Geoscape Australia (open licence).</span>
+    </div>
+  </div>
+</footer>

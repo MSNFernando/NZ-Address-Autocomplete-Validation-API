@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import { plans, formatNumber } from '../lib/site';
+const price = (n: number | null) => (n === null ? null : n === 0 ? '$0' : `$${formatNumber(n)}`);
+---
+<Base title="Pricing" description="Plans by lookups a day, for New Zealand and Australian addresses.">
+  <section class="hero" style="padding-bottom: var(--space-xl)">
+    <div class="grid-texture" aria-hidden="true"></div>
+    <div class="container" style="position: relative; display: flex; flex-direction: column; gap: 12px">
+      <span class="eyebrow">Pricing</span>
+      <h1 style="font-size: var(--step-4)">Pay for the lookups you use</h1>
+      <p class="lede">Each plan is a number of lookups a day, for New Zealand and Australia together. Prices are in New Zealand dollars and exclude GST.</p>
+    </div>
+  </section>
+  <section class="section" style="padding-top: 0">
+    <div class="container">
+      <div class="plans">
+        {plans.map((p) => (
+          <article class={`ug-card plan${p.featured ? ' plan--featured' : ''}`} aria-labelledby={`plan-${p.id}`}>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+              <h2 id={`plan-${p.id}`} style="font-size: 18px">{p.name}</h2>
+              {p.featured && <span class="pill pill--accent">Most chosen</span>}
+            </div>
+            <p class="plan__price">
+              {price(p.monthly) ?? <span class="placeholder" title="Price not set yet">[PRICE]</span>}
+              {p.monthly !== 0 && <small> a month</small>}
+            </p>
+            <p style="font-size: 14px; color: var(--foreground-secondary)"><strong>{formatNumber(p.daily)}</strong> lookups a day</p>
+            <ul>{p.features.map((f) => <li>{f}</li>)}</ul>
+            <a class={`ug-btn${p.featured ? ' ug-btn--inverse' : ''}`} href={p.cta.href}>{p.cta.label}</a>
+          </article>
+        ))}
+      </div>
+      <p class="muted small" style="margin-top: 16px">Paid by card through LimeStation, Unicron Group's payment platform. Each month's receipt is in your account, and you can change or cancel your plan at any time.</p>
+
+      <section aria-labelledby="faq" style="margin-top: var(--space-xl); max-width: 820px">
+        <h2 id="faq" style="font-size: var(--step-2); margin-bottom: 12px">Questions</h2>
+        <details class="faq" open><summary>What counts as a lookup?</summary><p>Each request to autocomplete, verify or read an address. Waiting until someone pauses typing keeps that low: our examples wait 250 ms.</p></details>
+        <details class="faq"><summary>What happens if I go over?</summary><p>Further requests that day are answered with 429 until the allowance resets at midnight UTC (noon or 1 pm in New Zealand). Move up a plan at any time and the new limit applies straight away.</p></details>
+        <details class="faq"><summary>Where does the address data come from?</summary><p>Land Information New Zealand's address register, updated weekly, and Australia's G-NAF, updated with each quarterly release. See <a href="/docs/data/">data sources</a>.</p></details>
+        <details class="faq"><summary>Do you keep what people type?</summary><p>We count requests by key. See the <a href="/privacy/">privacy policy</a> for exactly what's kept.</p></details>
+      </section>
+    </div>
+  </section>
+</Base>

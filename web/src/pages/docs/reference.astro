@@ -1,0 +1,36 @@
+---
+import Docs from '../../layouts/Docs.astro';
+import { operations, SPEC_PATH } from '../../lib/files';
+const spec = operations();
+const anchor = (m: string, p: string) => `${m}-${p}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+---
+<Docs title="API reference" description="Every endpoint of the address API, from its OpenAPI spec.">
+  {spec ? (
+    <>
+      <p>Generated from the OpenAPI spec, version {spec.version}. <a href="/openapi/address-api.yaml">Download the spec</a> or the <a href="/docs/downloads/">Postman collection</a>.</p>
+      {spec.servers.length > 0 && <p>Base URL: {spec.servers.map((s) => <code>{s}</code>)}</p>}
+      <h2>Endpoints</h2>
+      <ul>{spec.ops.map((o) => <li><a href={`#${anchor(o.method, o.path)}`}><code>{o.method} {o.path}</code></a> {o.summary}</li>)}</ul>
+      {spec.ops.map((o) => (
+        <section aria-labelledby={anchor(o.method, o.path)}>
+          <h2 id={anchor(o.method, o.path)}><code>{o.method} {o.path}</code></h2>
+          {o.summary && <p><strong>{o.summary}</strong></p>}
+          {o.description && <p>{o.description}</p>}
+          {o.security && <p class="small muted">Needs a key: <code>Authorization: Bearer …</code></p>}
+          {o.parameters.length > 0 && (
+            <table>
+              <thead><tr><th>Parameter</th><th>In</th><th>Type</th><th>Required</th><th>Meaning</th></tr></thead>
+              <tbody>{o.parameters.map((p) => <tr><td><code>{p.name}</code></td><td>{p.in}</td><td>{p.schema}</td><td>{p.required ? 'yes' : 'no'}</td><td>{p.description}</td></tr>)}</tbody>
+            </table>
+          )}
+          <table>
+            <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+            <tbody>{o.responses.map((r) => <tr><td><code>{r.status}</code></td><td>{r.description}</td></tr>)}</tbody>
+          </table>
+        </section>
+      ))}
+    </>
+  ) : (
+    <p class="notice notice--warn">The reference is generated from the API's OpenAPI spec (<code>{SPEC_PATH}</code>), which isn't in this build yet. Until then, see <a href="/docs/autocomplete/">Autocomplete</a>, <a href="/docs/verify/">Verify</a> and <a href="/docs/addresses/">Address by ID</a>.</p>
+  )}
+</Docs>

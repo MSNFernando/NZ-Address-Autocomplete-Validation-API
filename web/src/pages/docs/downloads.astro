@@ -1,0 +1,24 @@
+---
+import Docs from '../../layouts/Docs.astro';
+import { POSTMAN_COLLECTION, repoFile, SPEC_PATH } from '../../lib/files';
+const hasSpec = repoFile(SPEC_PATH) !== null;
+const hasPostman = repoFile(POSTMAN_COLLECTION) !== null;
+---
+<Docs title="Spec, Postman and AI" description="The OpenAPI spec, a Postman collection, llms.txt and a Claude skill for integrating the API.">
+  <h2>OpenAPI spec</h2>
+  <p>The whole API in OpenAPI 3: <a href="/openapi/address-api.yaml" download>address-api.yaml</a>. The <a href="/docs/reference/">API reference</a> is generated from it.{!hasSpec && <span class="placeholder">not in this build yet</span>}</p>
+
+  <h2>Postman</h2>
+  <p>Import the <a href="/postman/address-api.postman_collection.json" download>collection</a> and the <a href="/postman/address-api.postman_environment.json" download>environment</a>, then set <code>api_key</code> in the environment to one of your keys.{!hasPostman && <span class="placeholder">not in this build yet</span>}</p>
+
+  <h2>For AI agents</h2>
+  <ul>
+    <li><a href="/llms.txt">llms.txt</a>: what the API is, how to authenticate, the endpoints and the rules, in the <a href="https://llmstxt.org/">llms.txt</a> format.</li>
+    <li><a href="/llms-full.txt">llms-full.txt</a>: all of these docs in one text file.</li>
+  </ul>
+
+  <h2>Claude skill</h2>
+  <p>A skill that teaches Claude to add address autocomplete and verification to a form the right way: debounce, NZ or AU, the parts into your form's own fields, the key kept on your server, and a fallback to typing the address in.</p>
+  <p><a class="ug-btn ug-btn--primary" href="/skills/address-api.zip" download>Download the skill (zip)</a></p>
+  <p>In Claude Code, unzip it into <code>.claude/skills/</code> in your project (or <code>~/.claude/skills/</code> for all projects). In Claude.ai, upload the zip under Settings, Capabilities, Skills. The files are also readable here: <a href="/skills/address-api/SKILL.md">SKILL.md</a>, <a href="/skills/address-api/references/api.md">references/api.md</a>.</p>
+</Docs>
