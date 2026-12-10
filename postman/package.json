@@ -1,0 +1,13 @@
+{
+  "name": "address-api-postman",
+  "private": true,
+  "description": "Builds address-api.postman_collection.json from ../openapi/address-api.yaml",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "js-yaml": "5.6.0",
+    "openapi-to-postmanv2": "6.4.6"
+  }
+}

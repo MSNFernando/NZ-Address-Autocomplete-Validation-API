@@ -40,3 +40,9 @@ nohup.out
 # DB seed data
 #db/nz-addresses.csv
 #db/nz-addresses-clean.csv
+
+# Files for the importer (address data): never committed
+data/
+
+# Postman build tooling
+postman/node_modules/
