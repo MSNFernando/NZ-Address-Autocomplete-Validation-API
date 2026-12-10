@@ -1,9 +1,9 @@
--- Enable required extensions
-CREATE EXTENSION IF NOT EXISTS postgis;
+-- The original schema (db/init.sql before the overhaul), kept idempotent so an existing install upgrades in place.
+-- PostGIS is no longer needed (no endpoint searched by location): an old install keeps its extension, a new one
+-- runs on plain PostgreSQL. The old addresses table becomes addresses_nz in 003.
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
--- Users table
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   email TEXT UNIQUE NOT NULL,
@@ -11,7 +11,6 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMP DEFAULT now()
 );
 
--- API Keys table
 CREATE TABLE IF NOT EXISTS api_keys (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   user_id UUID REFERENCES users(id) ON DELETE CASCADE,
@@ -22,7 +21,6 @@ CREATE TABLE IF NOT EXISTS api_keys (
   created_at TIMESTAMP DEFAULT now()
 );
 
--- Addresses table (LINZ schema for autocomplete/verify)
 CREATE TABLE IF NOT EXISTS addresses (
   address_id INTEGER PRIMARY KEY,
   source_dataset VARCHAR(20),
@@ -51,10 +49,5 @@ CREATE TABLE IF NOT EXISTS addresses (
   address_class VARCHAR(20),
   address_lifecycle VARCHAR(20),
   gd2000_xcoord NUMERIC(20, 8),
-  gd2000_ycoord NUMERIC(20, 8),
-  location GEOMETRY(POINT, 4167)
+  gd2000_ycoord NUMERIC(20, 8)
 );
-
--- Indexes
-CREATE INDEX IF NOT EXISTS idx_trgm_full_address ON addresses USING GIN (full_address gin_trgm_ops);
-CREATE INDEX IF NOT EXISTS idx_geom_address ON addresses USING GIST (location);
