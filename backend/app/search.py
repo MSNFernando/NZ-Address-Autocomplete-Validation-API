@@ -122,12 +122,13 @@ async def autocomplete(conn: AsyncConnection, country: str, q: str, limit: int =
     order += ["similarity(search_norm, :qn) DESC", "full_address"]
 
     def query(where: str):
-        # The candidates first (capped, those starting with what's typed first), then ranked.
+        # The candidates first, then ranked: those starting with what's typed (the B-tree index finds them), and up to
+        # CANDIDATES of the rest. Neither part sorts every match, so a very general query stays quick.
         return text(f"""
             SELECT {_COLUMNS} FROM (
-                SELECT * FROM {t} WHERE {where}
-                ORDER BY (search_norm LIKE :prefix ESCAPE '\\') DESC
-                LIMIT {CANDIDATES}) candidates
+                (SELECT * FROM {t} WHERE ({where}) AND search_norm LIKE :prefix ESCAPE '\\' LIMIT {CANDIDATES})
+                UNION
+                (SELECT * FROM {t} WHERE {where} LIMIT {CANDIDATES})) candidates
             ORDER BY {', '.join(order)}
             LIMIT :limit""")
 
