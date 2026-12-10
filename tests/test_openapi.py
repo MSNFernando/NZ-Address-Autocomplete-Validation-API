@@ -23,15 +23,18 @@ def test_every_route_is_described_and_every_description_is_a_route(client):
     in_code = routes(client.app)
     described = operations(PUBLIC) | operations(ADMIN)
     assert in_code - described == set(), "routes missing from openapi/"
-    # The Stripe webhook exists only with BILLING_PROVIDER=stripe; the tests run without billing.
-    assert described - in_code <= {("/webhook/stripe", "POST")}, "described but not in the code"
+    # Billing's routes exist only with BILLING_PROVIDER=limestation (checked in test_billing); this app runs without it.
+    billing = {(p, m) for p, m in described if p.startswith("/api/billing") or p == "/webhook/limestation"}
+    assert described - in_code == billing, "described but not in the code"
     assert not (operations(PUBLIC) & operations(ADMIN)), "an operation is in both the public and the internal file"
 
 
 def test_public_parameters_match_the_code(client):
     by_path = {r.path: r for r in client.app.routes if isinstance(r, APIRoute)}
     for path, item in PUBLIC["paths"].items():
-        op = item["get"]
+        if path not in by_path:
+            continue  # billing, not mounted here
+        op = next(v for k, v in item.items() if k in ("get", "post"))
         params = [p if "$ref" not in p else PUBLIC["components"]["parameters"][p["$ref"].split("/")[-1]] for p in op.get("parameters", [])]
         spec_query = {p["name"] for p in params if p["in"] == "query"}
         code_query = {p.alias for p in by_path[path].dependant.query_params}
@@ -61,14 +64,14 @@ def _inline(node, spec):
     return node
 
 
-def schema_for(path, status):
-    op = PUBLIC["paths"][path]["get"]
+def schema_for(path, status, method="get"):
+    op = PUBLIC["paths"][path][method]
     response = _inline(op["responses"][str(status)], PUBLIC)
     return response["content"]["application/json"]["schema"]
 
 
-def check(response, path):
-    jsonschema.validate(response.json(), schema_for(path, response.status_code), cls=jsonschema.Draft202012Validator)
+def check(response, path, method="get"):
+    jsonschema.validate(response.json(), schema_for(path, response.status_code, method), cls=jsonschema.Draft202012Validator)
 
 
 def test_real_answers_match_the_schemas(client, key):
@@ -85,7 +88,7 @@ def test_real_answers_match_the_schemas(client, key):
 
 def test_the_examples_match_the_schemas():
     for path, item in PUBLIC["paths"].items():
-        for status, response in item["get"]["responses"].items():
+        for status, response in (r for k, op in item.items() if k in ("get", "post") for r in op["responses"].items()):
             response = _inline(response, PUBLIC)
             content = response.get("content", {}).get("application/json")
             if not content:

@@ -109,6 +109,11 @@ security:
 tags:
   - name: Addresses
     description: Search, check and look up addresses.
+  - name: Billing
+    description: |
+      Paid plans, paid through LimeStation (when the service sells plans). The customer's API key identifies them.
+      Checkout saves their card under a consent to charge the plan's price each period; renewals are charged
+      automatically; receipts are LimeStation's.
   - name: Service
     description: Whether the service is up, and how fresh its data is.
 paths:
@@ -246,6 +251,115 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/Limited' }
+  /api/billing:
+    get:
+      tags: [Billing]
+      operationId: billing
+      summary: Your plan, subscription and receipts
+      description: |
+        The key's plan, the subscription (if any), receipts for what's been paid (links to LimeStation's receipt pages),
+        and the plans for sale. Coming back from checkout, call this: if LimeStation's confirmation hasn't arrived yet,
+        it asks LimeStation.
+      responses:
+        '200':
+          description: Billing for the key's customer.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Billing' }
+              example:
+                plan: pro_monthly
+                subscription:
+                  id: 6f1c1a0e-1b2f-4a51-9a51-2b0f5b8e3d11
+                  plan: pro_monthly
+                  status: active
+                  amount_cents: 4900
+                  currency: NZD
+                  period: month
+                  current_period_end: '2027-01-11T09:30:00+00:00'
+                  renews: true
+                  next_attempt_at: null
+                  grace_until: null
+                  last_failure: null
+                  checkout_url: null
+                receipts:
+                  - { reason: signup, amount_cents: 4900, paid_at: '2026-12-11T09:30:00+00:00', url: 'https://sandbox-api.limestation.unicrongroup.com/r/rcpt_4Gp7' }
+                plans:
+                  - { plan: pro_monthly, amount_cents: 4900, currency: NZD, period: month, daily_limit: 10000 }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /api/billing/checkout:
+    post:
+      tags: [Billing]
+      operationId: startCheckout
+      summary: Start paying for a plan
+      description: |
+        Makes a LimeStation checkout for the plan: send the customer to `url`. They pay the first period there and
+        agree to the renewals; they come back to the website, and the key moves to the plan once LimeStation confirms.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan]
+              properties:
+                plan: { type: string, description: A plan from GET /api/billing's plans. }
+            example: { plan: pro_monthly }
+      responses:
+        '201':
+          description: The checkout.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscription, url, plan, amount_cents, currency, period]
+                properties:
+                  subscription: { type: string, format: uuid }
+                  url: { type: string, format: uri, description: LimeStation's payment page. }
+                  plan: { type: string }
+                  amount_cents: { type: integer }
+                  currency: { type: string, enum: [NZD] }
+                  period: { type: string, enum: [month, year] }
+              example: { subscription: 6f1c1a0e-1b2f-4a51-9a51-2b0f5b8e3d11, url: 'https://sandbox-api.limestation.unicrongroup.com/c/9xQk2mWvR7', plan: pro_monthly, amount_cents: 4900, currency: NZD, period: month }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Already subscribed (cancel first, and subscribe again when it ends).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: already_subscribed, message: "You're already on pro_monthly. Cancel it first, and subscribe again when it ends." } }
+        '429': { $ref: '#/components/responses/Limited' }
+        '503': { $ref: '#/components/responses/BillingUnavailable' }
+  /api/billing/cancel:
+    post:
+      tags: [Billing]
+      operationId: cancelSubscription
+      summary: Stop renewing
+      description: The consent to charge the card is revoked; the plan runs to the end of the period that's paid, then back to free.
+      responses:
+        '200':
+          description: Billing, now cancelled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Billing' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Nothing to cancel.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: not_subscribed, message: "There's no subscription to cancel." } }
+        '429': { $ref: '#/components/responses/Limited' }
+        '502':
+          description: LimeStation didn't accept the cancellation; try again.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: billing_refused, message: "The payment platform didn't accept the cancellation. Try again." } }
   /api/status:
     get:
       tags: [Service]
@@ -357,6 +471,56 @@ components:
               refreshed_at: { type: [string, 'null'], format: date-time }
               release: { type: [string, 'null'] }
               source: { type: [string, 'null'] }
+    Billing:
+      type: object
+      required: [plan, subscription, receipts, plans]
+      properties:
+        plan: { type: [string, 'null'], description: The key's plan now. }
+        subscription:
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                id: { type: string, format: uuid }
+                plan: { type: string }
+                status:
+                  type: string
+                  enum: [pending, active, past_due, cancelled, ended, abandoned]
+                  description: |
+                    - `pending`: checkout started, not paid yet (`checkout_url` to go back to it).
+                    - `active`: paid; renews at `current_period_end`.
+                    - `past_due`: a renewal failed; the plan is kept until `grace_until` and retried at `next_attempt_at`.
+                    - `cancelled`: won't renew; the plan runs to `current_period_end`.
+                    - `ended`, `abandoned`: over; the key is on free.
+                amount_cents: { type: integer }
+                currency: { type: string }
+                period: { type: string, enum: [month, year] }
+                current_period_end: { type: [string, 'null'], format: date-time }
+                renews: { type: boolean }
+                next_attempt_at: { type: [string, 'null'], format: date-time }
+                grace_until: { type: [string, 'null'], format: date-time }
+                last_failure: { type: [string, 'null'] }
+                checkout_url: { type: [string, 'null'], format: uri }
+        receipts:
+          type: array
+          items:
+            type: object
+            properties:
+              reason: { type: string, enum: [signup, renewal_fixed, retry] }
+              amount_cents: { type: integer }
+              paid_at: { type: [string, 'null'], format: date-time }
+              url: { type: [string, 'null'], format: uri, description: LimeStation's receipt page. }
+        plans:
+          type: array
+          description: Plans for sale.
+          items:
+            type: object
+            properties:
+              plan: { type: string }
+              amount_cents: { type: integer }
+              currency: { type: string }
+              period: { type: string, enum: [month, year] }
+              daily_limit: { type: integer }
     Error:
       type: object
       required: [error]
@@ -374,7 +538,10 @@ components:
                 - `forbidden`: the key is revoked or inactive.
                 - `not_found`: no such address.
                 - `limited`: over today's allowance.
-              enum: [invalid, credentials_in_url, unauthorised, forbidden, not_found, limited]
+                - `already_subscribed`, `not_subscribed`: billing, see its endpoints.
+                - `billing_unavailable`, `billing_refused`: the payment platform didn't answer, or didn't accept it.
+              enum: [invalid, credentials_in_url, unauthorised, forbidden, not_found, limited, already_subscribed, not_subscribed,
+                     billing_unavailable, billing_refused]
             message: { type: string, description: What went wrong and what to do, for a person to read. }
   responses:
     BadRequest:
@@ -420,6 +587,12 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { error: { code: limited, message: 'This key has used its 1000 requests for today (UTC). The count starts again at midnight UTC.' } }
+    BillingUnavailable:
+      description: The payment platform isn't answering; try again in a minute.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: billing_unavailable, message: "The payment platform isn't answering. Try again in a minute." } }
   examples:
     NzAddress:
       summary: A New Zealand unit

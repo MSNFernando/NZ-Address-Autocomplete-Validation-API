@@ -19,11 +19,13 @@ def test_every_public_operation_is_in_the_collection_for_both_countries():
     spec = yaml.safe_load((ROOT / "openapi" / "address-api.yaml").read_text())
     names = [i["name"] for f in COLLECTION["item"] for i in f.get("item", [])]
     for path, item in spec["paths"].items():
-        summary = item["get"]["summary"]
-        if path == "/api/status":
-            assert summary in names
-        else:
-            assert f"{summary} (NZ)" in names and f"{summary} (AU)" in names, summary
+        for method, op in item.items():
+            if method not in ("get", "post"):
+                continue
+            if path.startswith(("/api/autocomplete", "/api/verify", "/api/address")):
+                assert f"{op['summary']} (NZ)" in names and f"{op['summary']} (AU)" in names, op["summary"]
+            else:
+                assert op["summary"] in names, op["summary"]  # status and billing: not per country
     assert COLLECTION["auth"]["bearer"][0]["value"] == "{{apiKey}}"
     env = json.loads((ROOT / "postman" / "address-api.postman_environment.json").read_text())
     assert {v["key"] for v in env["values"]} == {"baseUrl", "apiKey"}

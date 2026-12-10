@@ -35,7 +35,6 @@ paths:
                 plan: { type: string, default: free, description: A name from the plans table. }
                 mode: { type: string, enum: [live, test], default: live }
                 name: { type: [string, 'null'], description: What it's for, to tell keys apart. }
-                stripe_customer_id: { type: [string, 'null'] }
             example: { email: dev@shop.example.nz, plan: starter_monthly, name: shop checkout }
       responses:
         '201':
@@ -137,16 +136,18 @@ paths:
                         daily_limit: { type: integer }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
-  /webhook/stripe:
+  /webhook/limestation:
     post:
       tags: [Internal]
-      operationId: stripeWebhook
-      summary: Stripe's subscription events (only with BILLING_PROVIDER=stripe)
+      operationId: limestationWebhook
+      summary: LimeStation's billing events (with BILLING_PROVIDER=limestation)
       security: []
-      description: 'Verified with the Stripe-Signature header and STRIPE_WEBHOOK_SECRET.'
+      description: 'Checked with the LimeStation-Signature header (HMAC-SHA256 of "{t}.{body}" with LIMESTATION_WEBHOOK_SECRET, within 5 minutes). Each event is handled once.'
+      parameters:
+        - { name: LimeStation-Signature, in: header, required: true, schema: { type: string }, example: 't=1765328523,v1=5257a869…' }
       requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
       responses:
-        '200': { description: Handled., content: { application/json: { schema: { type: object } } } }
+        '200': { description: Received., content: { application/json: { schema: { type: object, properties: { received: { const: true } } } } } }
         '400': { $ref: '#/components/responses/Error' }
 components:
   securitySchemes:
