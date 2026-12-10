@@ -33,7 +33,7 @@ def public_spec() -> dict:
 CREDENTIAL_PARAMS = {"admin_token", "api_key", "apikey", "key", "token", "access_token"}
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, limestation_transport=None) -> FastAPI:
     """The app (uvicorn app.main:create_app --factory). Settings come from the environment unless given (tests)."""
     settings = settings or Settings.from_env()
 
@@ -45,12 +45,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.limits = Limits(app.state.db)
         await billing.start(app)
         yield
+        await billing.stop(app)
         await app.state.db.dispose()
 
     # The API's description is openapi/address-api.yaml, written by hand and the one source of truth: served as it is
     # (tests check it lists every public route and parameter here). FastAPI's own generated one is switched off.
     app = FastAPI(title="NZ & AU Address API", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     errors.install(app)
+    app.state.limestation_transport = limestation_transport  # tests: a stand-in LimeStation
     origins = settings.allowed_origins
     if origins:
         app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
@@ -129,17 +131,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/admin/keys", status_code=201, dependencies=[Depends(require_admin)])
     async def create_key(request: Request, email: str = Body(..., embed=True), plan: str = Body("free", embed=True),
-                         mode: str = Body("live", embed=True), name: str | None = Body(None, embed=True),
-                         stripe_customer_id: str | None = Body(None, embed=True)):
+                         mode: str = Body("live", embed=True), name: str | None = Body(None, embed=True)):
         if mode not in ("live", "test"):
             raise ApiError(400, "invalid", "mode is live or test.")
         key = new_key(mode)
         async with request.app.state.db.begin() as conn:
             await _require_plan(conn, plan)
             user_id = (await conn.execute(text("""
-                INSERT INTO users (email, stripe_customer_id) VALUES (lower(:email), :cid)
-                ON CONFLICT (email) DO UPDATE SET stripe_customer_id = coalesce(EXCLUDED.stripe_customer_id, users.stripe_customer_id)
-                RETURNING id"""), {"email": email.strip(), "cid": stripe_customer_id})).scalar_one()
+                INSERT INTO users (email) VALUES (lower(:email))
+                ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email
+                RETURNING id"""), {"email": email.strip()})).scalar_one()
             key_id = (await conn.execute(text("""
                 INSERT INTO api_keys (user_id, key_hash, key_prefix, plan, mode, name) VALUES (:u, :h, :p, :plan, :mode, :name)
                 RETURNING id::text"""), {"u": user_id, "h": key_hash(key), "p": display_prefix(key), "plan": plan, "mode": mode,

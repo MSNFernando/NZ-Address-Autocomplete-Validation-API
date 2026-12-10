@@ -2033,6 +2033,890 @@
       "event": []
     },
     {
+      "name": "Billing",
+      "description": {
+        "content": "Paid plans, paid through LimeStation (when the service sells plans). The customer's API key identifies them.\nCheckout saves their card under a consent to charge the plan's price each period; renewals are charged\nautomatically; receipts are LimeStation's.\n",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "name": "Your plan, subscription and receipts",
+          "request": {
+            "name": "Your plan, subscription and receipts",
+            "description": {
+              "content": "The key's plan, the subscription (if any), receipts for what's been paid (links to LimeStation's receipt pages),\nand the plans for sale. Coming back from checkout, call this: if LimeStation's confirmation hasn't arrived yet,\nit asks LimeStation.\n",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "billing"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "auth": null
+          },
+          "response": [
+            {
+              "name": "Billing for the key's customer.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"plan\": \"pro_monthly\",\n  \"subscription\": {\n    \"id\": \"6f1c1a0e-1b2f-4a51-9a51-2b0f5b8e3d11\",\n    \"plan\": \"pro_monthly\",\n    \"status\": \"active\",\n    \"amount_cents\": 4900,\n    \"currency\": \"NZD\",\n    \"period\": \"month\",\n    \"current_period_end\": \"2027-01-11T09:30:00+00:00\",\n    \"renews\": true,\n    \"next_attempt_at\": null,\n    \"grace_until\": null,\n    \"last_failure\": null,\n    \"checkout_url\": null\n  },\n  \"receipts\": [\n    {\n      \"reason\": \"signup\",\n      \"amount_cents\": 4900,\n      \"paid_at\": \"2026-12-11T09:30:00+00:00\",\n      \"url\": \"https://sandbox-api.limestation.unicrongroup.com/r/rcpt_4Gp7\"\n    }\n  ],\n  \"plans\": [\n    {\n      \"plan\": \"pro_monthly\",\n      \"amount_cents\": 4900,\n      \"currency\": \"NZD\",\n      \"period\": \"month\",\n      \"daily_limit\": 10000\n    }\n  ]\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "No key, or an unknown one.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "disabled": false,
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer",
+                  "description": ""
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"unauthorised\",\n    \"message\": \"Send your key as Authorization: Bearer <key>.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "The key has been revoked or isn't active.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"forbidden\",\n    \"message\": \"This API key isn't active.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "Over today's allowance. Wait until `Retry-After` seconds have passed (midnight UTC), or move to a bigger plan.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Seconds until the allowance starts again.",
+                  "key": "Retry-After",
+                  "value": "3600"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Always 0 here.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "0"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"limited\",\n    \"message\": \"This key has used its 1000 requests for today (UTC). The count starts again at midnight UTC.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "name": "Start paying for a plan",
+          "request": {
+            "name": "Start paying for a plan",
+            "description": {
+              "content": "Makes a LimeStation checkout for the plan: send the customer to `url`. They pay the first period there and\nagree to the renewals; they come back to the website, and the key moves to the plan once LimeStation confirms.\n",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "billing",
+                "checkout"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": null,
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"pro_monthly\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "The checkout.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "checkout"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"plan\": \"pro_monthly\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"subscription\": \"6f1c1a0e-1b2f-4a51-9a51-2b0f5b8e3d11\",\n  \"url\": \"https://sandbox-api.limestation.unicrongroup.com/c/9xQk2mWvR7\",\n  \"plan\": \"pro_monthly\",\n  \"amount_cents\": 4900,\n  \"currency\": \"NZD\",\n  \"period\": \"month\"\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "A parameter is missing or wrong, or a credential was put in the URL.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "checkout"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"plan\": \"pro_monthly\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"invalid\",\n    \"message\": \"Type at least two characters.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "No key, or an unknown one.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "checkout"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"plan\": \"pro_monthly\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "disabled": false,
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer",
+                  "description": ""
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"unauthorised\",\n    \"message\": \"Send your key as Authorization: Bearer <key>.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "The key has been revoked or isn't active.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "checkout"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"plan\": \"pro_monthly\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"forbidden\",\n    \"message\": \"This API key isn't active.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "Already subscribed (cancel first, and subscribe again when it ends).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "checkout"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"plan\": \"pro_monthly\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"already_subscribed\",\n    \"message\": \"You're already on pro_monthly. Cancel it first, and subscribe again when it ends.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "Over today's allowance. Wait until `Retry-After` seconds have passed (midnight UTC), or move to a bigger plan.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "checkout"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"plan\": \"pro_monthly\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Seconds until the allowance starts again.",
+                  "key": "Retry-After",
+                  "value": "3600"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Always 0 here.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "0"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"limited\",\n    \"message\": \"This key has used its 1000 requests for today (UTC). The count starts again at midnight UTC.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "The payment platform isn't answering; try again in a minute.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "checkout"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"plan\": \"pro_monthly\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"billing_unavailable\",\n    \"message\": \"The payment platform isn't answering. Try again in a minute.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "name": "Stop renewing",
+          "request": {
+            "name": "Stop renewing",
+            "description": {
+              "content": "The consent to charge the card is revoked; the plan runs to the end of the period that's paid, then back to free.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "billing",
+                "cancel"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": null
+          },
+          "response": [
+            {
+              "name": "Billing, now cancelled.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "cancel"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"plan\": \"string\",\n  \"subscription\": null,\n  \"receipts\": [\n    {\n      \"reason\": \"renewal_fixed\",\n      \"amount_cents\": 3194,\n      \"paid_at\": \"1976-09-16T20:58:13.381Z\",\n      \"url\": \"https://pJnAdDMTJoMO.posv3hxMXXlmSe0+7IzAOLQb7,WJFSAlJ,tWceLse4p8Ig1y7yVSWYj1YL2nywPsf\"\n    },\n    {\n      \"reason\": \"signup\",\n      \"amount_cents\": 6783,\n      \"paid_at\": \"1995-02-23T09:38:52.020Z\",\n      \"url\": \"http://Nu.whiiklvz5omNb1PR-XVG5xjYLVR,oCa4jzkqflFv4OMCuyk,vJjJ\"\n    }\n  ],\n  \"plans\": [\n    {\n      \"plan\": \"string\",\n      \"amount_cents\": 3164,\n      \"currency\": \"string\",\n      \"period\": \"month\",\n      \"daily_limit\": 7127\n    },\n    {\n      \"plan\": \"string\",\n      \"amount_cents\": 7882,\n      \"currency\": \"string\",\n      \"period\": \"month\",\n      \"daily_limit\": 2040\n    }\n  ]\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "No key, or an unknown one.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "cancel"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "disabled": false,
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer",
+                  "description": ""
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"unauthorised\",\n    \"message\": \"Send your key as Authorization: Bearer <key>.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "The key has been revoked or isn't active.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "cancel"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"forbidden\",\n    \"message\": \"This API key isn't active.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "Nothing to cancel.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "cancel"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"not_subscribed\",\n    \"message\": \"There's no subscription to cancel.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "Over today's allowance. Wait until `Retry-After` seconds have passed (midnight UTC), or move to a bigger plan.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "cancel"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Seconds until the allowance starts again.",
+                  "key": "Retry-After",
+                  "value": "3600"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Always 0 here.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "0"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"limited\",\n    \"message\": \"This key has used its 1000 requests for today (UTC). The count starts again at midnight UTC.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "LimeStation didn't accept the cancellation; try again.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "billing",
+                    "cancel"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "Bad Gateway",
+              "code": 502,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"billing_refused\",\n    \"message\": \"The payment platform didn't accept the cancellation. Try again.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ],
+      "event": []
+    },
+    {
       "name": "Service",
       "description": {
         "content": "Whether the service is up, and how fresh its data is.",
@@ -2133,7 +3017,7 @@
   },
   "info": {
     "name": "NZ & AU Address API",
-    "description": "Generated from openapi/address-api.yaml (sha256: c28fc69f0dfc65f6fa9a3204dbdc463824eedf9d8571506853640ddacd11a2bc) by postman/build.mjs. Don't edit by hand.\n\nSet {{baseUrl}} and {{apiKey}} in the environment (postman/address-api.postman_environment.json). Each address request is here for New Zealand and for Australia.",
+    "description": "Generated from openapi/address-api.yaml (sha256: 42596002de49ba808c43df930e5a6209a9028b0bc62aa70169e9ebf5f2c813fc) by postman/build.mjs. Don't edit by hand.\n\nSet {{baseUrl}} and {{apiKey}} in the environment (postman/address-api.postman_environment.json). Each address request is here for New Zealand and for Australia.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   }
 }

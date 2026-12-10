@@ -16,8 +16,12 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
       FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
       BILLING_PROVIDER: ${BILLING_PROVIDER:-none}
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      LIMESTATION_URL: ${LIMESTATION_URL:-https://sandbox-api.limestation.unicrongroup.com}
+      LIMESTATION_SECRET_KEY: ${LIMESTATION_SECRET_KEY:-}
+      LIMESTATION_WEBHOOK_SECRET: ${LIMESTATION_WEBHOOK_SECRET:-}
+      LIMESTATION_BRAND: ${LIMESTATION_BRAND:-}
+      SITE_URL: ${SITE_URL:-}
+      PLAN_PRICES: ${PLAN_PRICES:-}
     volumes:
       # The database's CA certificate, for DATABASE_SSLMODE=verify-full (DATABASE_SSLROOTCERT=/certs/db-ca.pem).
       - ./certs:/certs:ro
