@@ -56,7 +56,7 @@ Each result looks like this:
   "id": "NZ:2093847",
   "country": "NZ",
   "full_address": "Flat 2, 14 Kauri Street, Te Aro, Wellington 6011",
-  "unit": "Flat 2", "level": null, "number": "2/14",
+  "unit": "2", "unit_type": "Flat", "level": null, "number": "14",
   "road": "Kauri Street", "suburb_locality": "Te Aro", "town_city": "Wellington",
   "state": null, "postcode": "6011",
   "latitude": -41.2952, "longitude": 174.7756

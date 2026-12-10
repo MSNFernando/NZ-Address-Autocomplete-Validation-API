@@ -82,9 +82,10 @@ Every field is always present; parts an address doesn't have, or that don't appl
 | `country` | `NZ` | `AU` |
 | `full_address` | As the register writes it | Written out from its parts |
 | `building_name` | When it has one | When it has one |
-| `unit` | With its type: "Flat 2", "Unit 12" | With its type |
+| `unit` | The unit's number or letter: "2" | The same |
+| `unit_type` | "Flat", "Unit", "Apartment", "Shop" | The same |
 | `level` | "Level 5" | "Level 5" |
-| `number` | As written: "14", "2/14", "12A", "7-9" | As written |
+| `number` | The street number only: "14", "12A", "7-9" (never the unit or level) | The same |
 | `number_first`, `number_last` | The number, and the end of a range ("7-9") | The same |
 | `number_prefix`, `number_suffix` | "A" in "12A" | The same |
 | `road` | "Kauri Street" | "Smith Street" |
@@ -98,7 +99,7 @@ Every field is always present; parts an address doesn't have, or that don't appl
 
 `full_address` is ready to show as it is. To fill a form's own fields:
 
-- **Street line:** with a `unit`, "{unit}, {number_first}{number_suffix} {road}" ("Flat 2, 14 Kauri Street"); without, "{number} {road}". (`number` is as written, so for a flat it already says "2/14".)
+- **Street line:** with a `unit`, "{unit_type} {unit}, {number} {road}" ("Flat 2, 14 Kauri Street"); without, "{number} {road}".
 - Then `suburb_locality`, `town_city` (NZ) or `state` (AU), and `postcode`.
 
 ## Errors
@@ -197,10 +198,8 @@ function render() {
 
 function choose(a) {
   input.value = a.full_address;
-  // "number" is as written ("2/14" for a flat), so with a unit use number_first and the suffix
-  field("street").value = a.unit
-    ? `${a.unit}, ${a.number_first ?? ""}${a.number_suffix ?? ""} ${a.road ?? ""}`.trim()
-    : `${a.number ?? ""} ${a.road ?? ""}`.trim();
+  const unit = a.unit ? `${a.unit_type ?? "Unit"} ${a.unit}, ` : "";   // "Flat 2, "
+  field("street").value = `${unit}${a.number ?? ""} ${a.road ?? ""}`.trim();
   field("suburb").value = a.suburb_locality ?? "";
   field("city").value = a.town_city ?? a.state ?? "";
   field("postcode").value = a.postcode ?? "";
@@ -217,8 +216,8 @@ function close() { results = []; active = -1; render(); }
 ```tsx
 import { useEffect, useRef, useState } from "react";
 
-type Address = { id: string; country: "NZ" | "AU"; full_address: string; unit: string | null; number: string | null;
-  number_first: number | null; number_suffix: string | null; road: string | null; suburb_locality: string | null; town_city: string | null; state: string | null; postcode: string | null };
+type Address = { id: string; country: "NZ" | "AU"; full_address: string; unit: string | null; unit_type: string | null;
+  number: string | null; road: string | null; suburb_locality: string | null; town_city: string | null; state: string | null; postcode: string | null };
 
 export function AddressField({ onChoose }: { onChoose: (a: Address) => void }) {
   const [q, setQ] = useState("");

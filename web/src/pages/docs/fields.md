@@ -12,9 +12,10 @@ Every field is always present; parts an address doesn't have, or that don't appl
 | `country` | `NZ` | `AU` |
 | `full_address` | As the register writes it | Written out from its parts |
 | `building_name` | When it has one | When it has one |
-| `unit` | With its type: "Flat 2", "Unit 12" | With its type |
+| `unit` | The unit's number or letter: "2" | The same |
+| `unit_type` | "Flat", "Unit", "Apartment", "Shop" | The same |
 | `level` | "Level 5" | "Level 5" |
-| `number` | As written: "14", "2/14", "12A", "7-9" | As written |
+| `number` | The street number only: "14", "12A", "7-9" (never the unit or level) | The same |
 | `number_first`, `number_last` | The number, and the end of a range ("7-9") | The same |
 | `number_prefix`, `number_suffix` | "A" in "12A" | The same |
 | `road` | "Kauri Street" | "Smith Street" |
@@ -28,5 +29,5 @@ Every field is always present; parts an address doesn't have, or that don't appl
 
 `full_address` is ready to show as it is. To fill a form's own fields:
 
-- **Street line:** with a `unit`, "{unit}, {number_first}{number_suffix} {road}" ("Flat 2, 14 Kauri Street"); without, "{number} {road}". (`number` is as written, so for a flat it already says "2/14".)
+- **Street line:** with a `unit`, "{unit_type} {unit}, {number} {road}" ("Flat 2, 14 Kauri Street"); without, "{number} {road}".
 - Then `suburb_locality`, `town_city` (NZ) or `state` (AU), and `postcode`.

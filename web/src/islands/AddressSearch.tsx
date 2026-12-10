@@ -160,7 +160,7 @@ export default function AddressSearch({ search = realSearch, initialCountry = 'N
 function describe(a: Address, country: Country): [string, string][] {
   const rows: [string, string | null | undefined][] = [
     ['ID', a.id],
-    ['Unit', a.unit],
+    ['Unit', a.unit ? [a.unit_type, a.unit].filter(Boolean).join(' ') : null],
     ['Level', a.level],
     ['Number', a.number],
     ['Road', a.road],

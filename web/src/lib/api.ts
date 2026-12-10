@@ -10,10 +10,12 @@ export interface Address {
   country: Country;
   full_address: string;
   building_name?: string | null;
-  /** With its type: "Flat 2", "Unit 12". */
+  /** The unit's number or letter: "2" (its type is unit_type). */
   unit?: string | null;
+  /** "Flat", "Unit", "Apartment", "Shop". */
+  unit_type?: string | null;
   level?: string | null;
-  /** As written: "14", "2/14", "12A", "7-9". */
+  /** The street number only: "14", "12A", "7-9" (never the unit or level). */
   number?: string | null;
   number_first?: number | null;
   number_last?: number | null;

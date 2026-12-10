@@ -18,8 +18,8 @@ export function GET({ site: base }: APIContext) {
 - \`GET /api/verify?country=NZ|AU&address=<text>\` → \`{"query", "country", "valid", "address": Address|null, "suggestions": [Address] (up to 3)}\`.
 - \`GET /api/address/{address_id}\` → Address, or 404. IDs: \`NZ:<LINZ id>\` or \`AU:<G-NAF PID>\`.
 - \`GET /api/status\` → when each country's data was refreshed (no key needed).
-- Address fields (all present, null when not applicable): id, country, full_address, building_name, unit ("Flat 2"), level, number (as written: "14", "2/14", "12A"), number_first, number_last, number_prefix, number_suffix, road ("Kauri Street"), road_name, road_type, road_suffix, suburb_locality, town_city (NZ), territorial_authority (NZ), state (AU), postcode, latitude, longitude.
-- Street line for a form: unit present → "{unit}, {number_first}{number_suffix} {road}"; otherwise "{number} {road}".
+- Address fields (all present, null when not applicable): id, country, full_address, building_name, unit ("2"), unit_type ("Flat"), level, number (the street number only: "14", "12A"), number_first, number_last, number_prefix, number_suffix, road ("Kauri Street"), road_name, road_type, road_suffix, suburb_locality, town_city (NZ), territorial_authority (NZ), state (AU), postcode, latitude, longitude.
+- Street line for a form: unit present → "{unit_type} {unit}, {number} {road}" ("Flat 2, 14 Kauri Street"); otherwise "{number} {road}".
 - Errors: \`{"error": {"code", "message"}}\`; 400 invalid, 400 credentials_in_url (never put a key in a URL), 401 unauthorised, 403 forbidden, 404 not_found, 429 limited (daily allowance, resets midnight UTC; see X-RateLimit-* and Retry-After headers).
 - Australian data is G-NAF Core, whose licence restricts using it to send mail.
 - Fill the form's own fields from the parts and keep them editable; save the id. On any error, let people type the address themselves. Verify on the server before saving, but never block a sale or sign-up because an address didn't verify.

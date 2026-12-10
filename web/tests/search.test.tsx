@@ -5,7 +5,7 @@ import { ApiError, type Address } from '../src/lib/api';
 
 const a = (id: string, full_address: string, more: Partial<Address> = {}): Address => ({ id, country: 'NZ', full_address, ...more });
 const results = [
-  a('NZ:2', '2/14 Kauri Street, Te Aro, Wellington 6011', { unit: 'Flat 2', number: '2/14', road: 'Kauri Street', suburb_locality: 'Te Aro', town_city: 'Wellington', postcode: '6011' }),
+  a('NZ:2', '2/14 Kauri Street, Te Aro, Wellington 6011', { unit: '2', unit_type: 'Flat', number: '14', road: 'Kauri Street', suburb_locality: 'Te Aro', town_city: 'Wellington', postcode: '6011' }),
   a('NZ:1', '1/14 Kauri Street, Te Aro, Wellington 6011'),
 ];
 
@@ -52,6 +52,8 @@ describe('the address search', () => {
     expect((box as HTMLInputElement).value).toBe('2/14 Kauri Street, Te Aro, Wellington 6011');
     expect(box.getAttribute('aria-expanded')).toBe('false');
     expect(screen.getByText('Te Aro')).toBeTruthy();
+    expect(screen.getByText('Flat 2')).toBeTruthy();
+    expect(screen.getByText('14')).toBeTruthy();
     expect(screen.getByText('6011')).toBeTruthy();
   });
 

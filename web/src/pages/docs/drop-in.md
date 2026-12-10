@@ -78,10 +78,8 @@ function render() {
 
 function choose(a) {
   input.value = a.full_address;
-  // "number" is as written ("2/14" for a flat), so with a unit use number_first and the suffix
-  field("street").value = a.unit
-    ? `${a.unit}, ${a.number_first ?? ""}${a.number_suffix ?? ""} ${a.road ?? ""}`.trim()
-    : `${a.number ?? ""} ${a.road ?? ""}`.trim();
+  const unit = a.unit ? `${a.unit_type ?? "Unit"} ${a.unit}, ` : "";   // "Flat 2, "
+  field("street").value = `${unit}${a.number ?? ""} ${a.road ?? ""}`.trim();
   field("suburb").value = a.suburb_locality ?? "";
   field("city").value = a.town_city ?? a.state ?? "";
   field("postcode").value = a.postcode ?? "";
@@ -98,8 +96,8 @@ function close() { results = []; active = -1; render(); }
 ```tsx
 import { useEffect, useRef, useState } from "react";
 
-type Address = { id: string; country: "NZ" | "AU"; full_address: string; unit: string | null; number: string | null;
-  number_first: number | null; number_suffix: string | null; road: string | null; suburb_locality: string | null; town_city: string | null; state: string | null; postcode: string | null };
+type Address = { id: string; country: "NZ" | "AU"; full_address: string; unit: string | null; unit_type: string | null;
+  number: string | null; road: string | null; suburb_locality: string | null; town_city: string | null; state: string | null; postcode: string | null };
 
 export function AddressField({ onChoose }: { onChoose: (a: Address) => void }) {
   const [q, setQ] = useState("");
