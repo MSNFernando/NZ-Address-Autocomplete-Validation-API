@@ -345,6 +345,25 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Billing' }
+              example:
+                plan: pro_monthly
+                subscription:
+                  id: 6f1c1a0e-1b2f-4a51-9a51-2b0f5b8e3d11
+                  plan: pro_monthly
+                  status: cancelled
+                  amount_cents: 4900
+                  currency: NZD
+                  period: month
+                  current_period_end: '2027-01-11T09:30:00+00:00'
+                  renews: false
+                  next_attempt_at: null
+                  grace_until: null
+                  last_failure: null
+                  checkout_url: null
+                receipts:
+                  - { reason: signup, amount_cents: 4900, paid_at: '2026-12-11T09:30:00+00:00', url: 'https://sandbox-api.limestation.unicrongroup.com/r/rcpt_4Gp7' }
+                plans:
+                  - { plan: pro_monthly, amount_cents: 4900, currency: NZD, period: month, daily_limit: 10000 }
         '401': { $ref: '#/components/responses/Unauthorised' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409':

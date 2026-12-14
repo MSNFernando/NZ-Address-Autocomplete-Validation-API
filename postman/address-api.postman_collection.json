@@ -2693,7 +2693,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"plan\": \"string\",\n  \"subscription\": null,\n  \"receipts\": [\n    {\n      \"reason\": \"renewal_fixed\",\n      \"amount_cents\": 6309,\n      \"paid_at\": \"2008-12-04T15:02:51.326Z\",\n      \"url\": \"http://msBIKsPUHaYjFDTvGG.ehkvJXqZEYnyXYQAka7zvKJoUPfKKK-Knp8dJWhIKJ2KGgVJ2Rp4y\"\n    },\n    {\n      \"reason\": \"renewal_fixed\",\n      \"amount_cents\": 6612,\n      \"paid_at\": \"1968-02-20T07:29:09.196Z\",\n      \"url\": \"https://WybGYcFfLxjXtuXHccecDbrKCudSe.kyadRRfXugWLGF7wKTyGhD62CGsI5aWuH61X-fuRmuLOvqgQWi-Un6wivV\"\n    }\n  ],\n  \"plans\": [\n    {\n      \"plan\": \"string\",\n      \"amount_cents\": 1912,\n      \"currency\": \"string\",\n      \"period\": \"month\",\n      \"daily_limit\": 3601\n    },\n    {\n      \"plan\": \"string\",\n      \"amount_cents\": 2813,\n      \"currency\": \"string\",\n      \"period\": \"year\",\n      \"daily_limit\": 3795\n    }\n  ]\n}",
+              "body": "{\n  \"plan\": \"pro_monthly\",\n  \"subscription\": {\n    \"id\": \"6f1c1a0e-1b2f-4a51-9a51-2b0f5b8e3d11\",\n    \"plan\": \"pro_monthly\",\n    \"status\": \"cancelled\",\n    \"amount_cents\": 4900,\n    \"currency\": \"NZD\",\n    \"period\": \"month\",\n    \"current_period_end\": \"2027-01-11T09:30:00+00:00\",\n    \"renews\": false,\n    \"next_attempt_at\": null,\n    \"grace_until\": null,\n    \"last_failure\": null,\n    \"checkout_url\": null\n  },\n  \"receipts\": [\n    {\n      \"reason\": \"signup\",\n      \"amount_cents\": 4900,\n      \"paid_at\": \"2026-12-11T09:30:00+00:00\",\n      \"url\": \"https://sandbox-api.limestation.unicrongroup.com/r/rcpt_4Gp7\"\n    }\n  ],\n  \"plans\": [\n    {\n      \"plan\": \"pro_monthly\",\n      \"amount_cents\": 4900,\n      \"currency\": \"NZD\",\n      \"period\": \"month\",\n      \"daily_limit\": 10000\n    }\n  ]\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             },
@@ -3017,7 +3017,7 @@
   },
   "info": {
     "name": "NZ & AU Address API",
-    "description": "Generated from openapi/address-api.yaml (sha256: 42596002de49ba808c43df930e5a6209a9028b0bc62aa70169e9ebf5f2c813fc) by postman/build.mjs. Don't edit by hand.\n\nSet {{baseUrl}} and {{apiKey}} in the environment (postman/address-api.postman_environment.json). Each address request is here for New Zealand and for Australia.",
+    "description": "Generated from openapi/address-api.yaml (sha256: 16dca95b2c49fccd0e3cf34382005969dde880e82a4755d419b1fde6da3177f6) by postman/build.mjs. Don't edit by hand.\n\nSet {{baseUrl}} and {{apiKey}} in the environment (postman/address-api.postman_environment.json). Each address request is here for New Zealand and for Australia.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   }
 }
