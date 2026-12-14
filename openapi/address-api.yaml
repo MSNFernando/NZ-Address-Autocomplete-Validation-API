@@ -395,7 +395,7 @@ paths:
               example:
                 status: ok
                 countries:
-                  NZ: { addresses: 2389412, refreshed_at: '2026-12-06T14:20:11+00:00', release: '2026-12-06', source: LINZ layer 105689 }
+                  NZ: { addresses: 2389412, refreshed_at: '2026-12-06T14:20:11+00:00', release: '2026-12-06', source: LINZ layer 123113 }
                   AU: { addresses: 15583120, refreshed_at: '2026-11-20T16:45:02+00:00', release: G-NAF Core NOVEMBER 2026, source: 'https://data.gov.au/…' }
 components:
   securitySchemes:

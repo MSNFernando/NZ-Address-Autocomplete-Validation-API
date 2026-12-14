@@ -1,5 +1,7 @@
-"""New Zealand: LINZ's NZ Addresses (LINZ Data Service layer 105689, updated weekly; CC BY 4.0, attribution
-"Sourced from the LINZ Data Service and licensed for reuse under CC BY 4.0").
+"""New Zealand: LINZ's NZ Addresses (LINZ Data Service layer 123113, updated weekly; CC BY 4.0, attribution
+"Sourced from the LINZ Data Service and licensed for reuse under CC BY 4.0"). Layer 123113 replaced layer 105689 in
+2025, with fewer columns: `unit` for unit_type/unit_value, `road_name_type`/`road_name_suffix`, `shape_X`/`shape_Y` for
+the coordinates, and no levels, number prefixes or postcodes. Both layers' CSVs can be loaded.
 
 Fetched with the LDS export API (Koordinates): an export of the layer as CSV is requested, polled until it's ready,
 and downloaded as a zip. Needs LINZ_API_KEY (an LDS API key with export access). Or give a CSV/zip with --file."""
@@ -13,7 +15,7 @@ from pathlib import Path
 import httpx
 
 LDS = "https://data.linz.govt.nz/services/api/v1.x"
-LAYER = os.getenv("LINZ_LAYER", "105689")
+LAYER = os.getenv("LINZ_LAYER", "123113")
 
 
 def fetch(workdir: Path, log=print) -> Path:
@@ -72,6 +74,15 @@ def _join(*parts):
     return s or None
 
 
+def _first(r, *names):
+    """The first of these columns that's present and not empty (columns differ between layers 105689 and 123113)."""
+    for n in names:
+        v = (r.get(n) or "").strip()
+        if v:
+            return v
+    return None
+
+
 def rows(path: Path):
     """Current addresses only, in the shape of the address tables (swap.COLUMNS)."""
     with _open_text(path) as f:
@@ -87,10 +98,10 @@ def rows(path: Path):
                                          r.get("address_number_suffix")) if x) + (f"-{high}" if high is not None else "")
             yield (
                 f"NZ:{r['address_id']}", r["address_id"], r["full_address"].strip(), None,
-                _join(r.get("unit_value")), _join(r.get("unit_type")), _join(r.get("level_value")), _join(r.get("level_type")),
+                _first(r, "unit_value", "unit"), _join(r.get("unit_type")), _join(r.get("level_value")), _join(r.get("level_type")),
                 number or None, first, high,
                 r.get("address_number_prefix") or None, r.get("address_number_suffix") or None,
-                r.get("full_road_name") or None, r.get("road_name") or None, r.get("road_type_name") or None, r.get("road_suffix") or None,
+                r.get("full_road_name") or None, r.get("road_name") or None, _first(r, "road_type_name", "road_name_type"), _first(r, "road_suffix", "road_name_suffix"),
                 r.get("suburb_locality") or None, r.get("town_city") or None, r.get("territorial_authority") or None, None,
-                r.get("postcode") or None, _num(r.get("gd2000_ycoord")), _num(r.get("gd2000_xcoord")),
+                r.get("postcode") or None, _num(_first(r, "gd2000_ycoord", "shape_Y")), _num(_first(r, "gd2000_xcoord", "shape_X")),
             )
