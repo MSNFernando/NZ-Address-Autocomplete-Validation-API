@@ -2983,7 +2983,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"status\": \"ok\",\n  \"countries\": {\n    \"NZ\": {\n      \"addresses\": 2389412,\n      \"refreshed_at\": \"2026-12-06T14:20:11+00:00\",\n      \"release\": \"2026-12-06\",\n      \"source\": \"LINZ layer 105689\"\n    },\n    \"AU\": {\n      \"addresses\": 15583120,\n      \"refreshed_at\": \"2026-11-20T16:45:02+00:00\",\n      \"release\": \"G-NAF Core NOVEMBER 2026\",\n      \"source\": \"https://data.gov.au/…\"\n    }\n  }\n}",
+              "body": "{\n  \"status\": \"ok\",\n  \"countries\": {\n    \"NZ\": {\n      \"addresses\": 2389412,\n      \"refreshed_at\": \"2026-12-06T14:20:11+00:00\",\n      \"release\": \"2026-12-06\",\n      \"source\": \"LINZ layer 123113\"\n    },\n    \"AU\": {\n      \"addresses\": 15583120,\n      \"refreshed_at\": \"2026-11-20T16:45:02+00:00\",\n      \"release\": \"G-NAF Core NOVEMBER 2026\",\n      \"source\": \"https://data.gov.au/…\"\n    }\n  }\n}",
               "cookie": [],
               "_postman_previewlanguage": "json"
             }
@@ -3017,7 +3017,7 @@
   },
   "info": {
     "name": "NZ & AU Address API",
-    "description": "Generated from openapi/address-api.yaml (sha256: 16dca95b2c49fccd0e3cf34382005969dde880e82a4755d419b1fde6da3177f6) by postman/build.mjs. Don't edit by hand.\n\nSet {{baseUrl}} and {{apiKey}} in the environment (postman/address-api.postman_environment.json). Each address request is here for New Zealand and for Australia.",
+    "description": "Generated from openapi/address-api.yaml (sha256: c8f199479faa229e3b3cf8d659df55afb022e79b8c428e6453991dac2e1df5ce) by postman/build.mjs. Don't edit by hand.\n\nSet {{baseUrl}} and {{apiKey}} in the environment (postman/address-api.postman_environment.json). Each address request is here for New Zealand and for Australia.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   }
 }

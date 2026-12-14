@@ -2,7 +2,7 @@
 
 Address search and verification for New Zealand and Australia, from the official open datasets:
 
-- **New Zealand:** LINZ's *NZ Addresses* (LINZ Data Service layer 105689), refreshed weekly.
+- **New Zealand:** LINZ's *NZ Addresses* (LINZ Data Service layer 123113), refreshed weekly.
 - **Australia:** Geoscape's *G-NAF Core* from data.gov.au, refreshed quarterly.
 
 What it does:
@@ -198,7 +198,7 @@ The importer loads into `<table>_staging`, builds its indexes, then swaps it in 
 API never sees half-loaded data. A load with under half the current rows is refused unless `--force` is given, which
 guards against a truncated download. Every run is recorded in `data_refreshes`, and `/api/status` shows the latest.
 
-- **NZ (LINZ NZ Addresses, layer 105689):** the LDS export API (`LINZ_API_KEY`) exports the layer as CSV. Only current
+- **NZ (LINZ NZ Addresses, layer 123113):** the LDS export API (`LINZ_API_KEY`) exports the layer as CSV. Only current
   addresses are loaded. Licence: CC BY 4.0. Attribution: *"Sourced from the LINZ Data Service and licensed for reuse
   under CC BY 4.0."*
 - **AU (G-NAF Core):** the newest zip is found through data.gov.au's catalogue. Only principal addresses are loaded:
