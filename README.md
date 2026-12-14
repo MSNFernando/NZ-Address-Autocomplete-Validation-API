@@ -11,7 +11,7 @@ What it does:
 - **Units, written any way:** "2/14", "Flat 2, 14", "Unit 2 14", "Apt 2 14".
 - **Verify:** is this an address on the register?
 - **Lookup by ID.**
-- **API keys and plans:** per-key daily limits, counted in PostgreSQL, and optional billing.
+- **API keys and plans:** per-key daily limits, counted in PostgreSQL, and paid plans through LimeStation.
 
 The stack:
 - **FastAPI** for the API: one small container, non-root and read-only.
@@ -70,8 +70,12 @@ container, with `pg_trgm` created by `deploy/initdb/`. Then run `docker compose 
 | `API_PORT` | Loopback port for the edge. Default 3001. |
 | `LINZ_API_KEY` | A LINZ Data Service key with export access, for `importer nz`. |
 | `GNAF_CORE_URL` | Optional. A specific G-NAF Core zip. By default, the newest is found on data.gov.au. |
-| `BILLING_PROVIDER` | `none` (default: the admin manages keys) or `stripe`. |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_<PLAN>` | With `BILLING_PROVIDER=stripe`. |
+| `BILLING_PROVIDER` | `none` (default: the admin manages keys) or `limestation`. |
+| `LIMESTATION_URL` | LimeStation's API. Default: the sandbox, `https://sandbox-api.limestation.unicrongroup.com`. |
+| `LIMESTATION_SECRET_KEY`, `LIMESTATION_WEBHOOK_SECRET`, `LIMESTATION_BRAND` | From LimeStation's dashboard: the secret key (`sk_test_…`), the signing secret of the webhook endpoint pointing at `/webhook/limestation` (`whsec_…`), and the brand (`brd_…`). |
+| `SITE_URL` | Where customers come back to after paying (the website). |
+| `PLAN_PRICES` | Plans for sale and their prices in cents, NZD, each period: `starter_monthly=1900,pro_monthly=3900,enterprise_monthly=6900,starter_annual=18240,pro_annual=37440,enterprise_annual=66240` (the current prices; yearly is 20% off). Unpriced plans aren't sold. |
+| `BILLING_GRACE_DAYS`, `BILLING_RETRY_DAYS` | A failed renewal keeps the plan 30 days, retried after 1, 3, 7 and 14 days (the defaults). |
 
 No credential is ever accepted in a URL. Any request with `admin_token`, `api_key`, `key`, `token` or `access_token` in
 its query string is refused (`400 credentials_in_url`).
@@ -94,7 +98,7 @@ curl -s https://addresses.example.nz/api/admin/usage -H "$A"                    
 ```
 
 Plans are rows in the `plans` table, which is the one list. The rate limiter reads each plan's `daily_limit`, and the
-billing provider maps prices onto plans. Requests are counted in `usage_counts` (one row per key per UTC day, one
+plans' prices come from `PLAN_PRICES`. Requests are counted in `usage_counts` (one row per key per UTC day, one
 atomic upsert per request). Old days can be deleted whenever you like.
 
 | Plan | Requests per day (UTC) |
@@ -103,6 +107,39 @@ atomic upsert per request). Old days can be deleted whenever you like.
 | `starter_monthly`, `starter_annual` | 1,000 |
 | `pro_monthly`, `pro_annual` | 10,000 |
 | `enterprise_monthly`, `enterprise_annual` | 100,000 |
+
+## Billing (LimeStation)
+
+With `BILLING_PROVIDER=limestation`, customers pay for a plan through LimeStation, UG's payment platform. It works the
+way NewTab's billing does:
+
+1. **Checkout.** The customer calls `POST /api/billing/checkout {"plan": "pro_monthly"}` with their key, and is sent
+   to the returned `url`. That's LimeStation's payment page. It takes the first period's payment and saves the card
+   under a consent ("Charged NZ$… each month until cancelled").
+2. **Confirmation.** LimeStation's signed webhook (`/webhook/limestation`) confirms the payment. If the webhook hasn't
+   arrived yet, the customer's next `GET /api/billing` asks LimeStation. Then every key of the customer moves to the
+   plan.
+3. **Renewals** are charged here, server-side, every few minutes as they fall due. Each is a `POST /v1/payments` with
+   the saved card, `reason: renewal_fixed` and its own `Idempotency-Key`, so a charge sent again after a timeout is
+   still one charge.
+4. **Failures:** the plan is kept through a 30-day grace period. The renewal is retried as LimeStation's
+   `retry_advice` allows, after 1, 3, 7 and 14 days. When the grace runs out, the keys go back to free. A payment
+   that's `in_doubt` is never charged again.
+5. **Cancelling** (`POST /api/billing/cancel`) revokes the consent. The plan runs to the end of the period that's
+   paid.
+6. **Receipts** are LimeStation's. `GET /api/billing` lists them with their links.
+
+Webhooks are verified as LimeStation's docs say: an HMAC-SHA256 of `{t}.{body}`, compared in constant time, and
+refused if more than 5 minutes old. Each event is handled once.
+
+To set it up:
+1. In LimeStation, create the organisation and brand.
+2. Add a webhook endpoint for `https://addresses.example.nz/webhook/limestation`, with these events:
+   - `checkout_session.completed` and `checkout_session.expired`;
+   - `payment.succeeded`, `payment.failed` and `payment.in_doubt`;
+   - `consent.revoked` and `payment_method.removed`;
+   - `receipt.created`.
+3. Put its keys in `deploy/.env`.
 
 ## The API
 
