@@ -1,65 +1,73 @@
+# Local development: the API, a PostgreSQL 17 (PostGIS image, like the managed one) and the importer. Production runs
+# only the API against a managed PostgreSQL: deploy/compose.production.yml. The API is published only on loopback.
 services:
   postgres:
-    image: postgis/postgis:15-3.3
-    container_name: api_postgres
-    restart: always
-    ports:
-      - "5432:5432"
+    image: postgis/postgis:17-3.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nz_addresses}
+      POSTGRES_USER: ${POSTGRES_USER:-apiuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
-    env_file:
-      - .env
-
-  redis:
-    image: redis:7-alpine
-    container_name: api_redis
-    volumes:
-      - redis_data:/data
-    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning", "--maxmemory", "100mb", "--maxmemory-policy", "allkeys-lru"]
-    ports:
-      - "6379:6379"
+      - ./deploy/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   backend:
     build:
-      context: ./backend
-    container_name: api_backend
-    restart: always
-    ports:
-      - "3001:3001"
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
     depends_on:
-      - postgres
-      - redis
-    env_file:
-      - .env
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-apiuser}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-nz_addresses}
+      DATABASE_SSLMODE: disable
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in .env}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
+      BILLING_PROVIDER: ${BILLING_PROVIDER:-none}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    ports:
+      - "127.0.0.1:${API_PORT:-3001}:3001"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # On demand: docker compose --profile tools run --rm importer nz   (or: au; or: nz --file /data/<file>)
+  importer:
+    build: ./importer
+    profiles: [tools]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-apiuser}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-nz_addresses}
+      DATABASE_SSLMODE: disable
+      LINZ_API_KEY: ${LINZ_API_KEY:-}
+      GNAF_CORE_URL: ${GNAF_CORE_URL:-}
+      TMPDIR: /work
+    volumes:
+      - ./data:/data:ro
+      - import_work:/work
 
   frontend:
-    build:
-      context: ./frontend
-    container_name: api_frontend
-    restart: always
+    build: ./frontend
+    profiles: [demo]
+    restart: unless-stopped
+    depends_on: [backend]
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
     ports:
-      - "3000:3000"
-    depends_on:
-      - backend
-    env_file:
-      - .env
-
-  address_importer:
-    build:
-      context: .
-      dockerfile: ./importer/Dockerfile
-    container_name: address_importer
-    depends_on:
-      - postgres
-    volumes:
-      - ./db:/app/db
-      - ./importer/import_addresses.sh:/app/import_addresses.sh
-      - ./.env:/app/.env:ro
-    env_file:
-      - .env
-    entrypoint: ["/bin/sh", "/app/import_addresses.sh"]
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
 
 volumes:
   pgdata:
-  redis_data:
+  import_work:

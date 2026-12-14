@@ -3,15 +3,25 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 
-interface UsageStats {
-  [key: string]: string;
+interface KeyUsage {
+  id: string;
+  prefix: string;
+  email: string;
+  plan: string;
+  requests: number;
+  daily_limit: number;
+}
+
+interface Usage {
+  date: string;
+  keys: KeyUsage[];
 }
 
 export default function AdminDashboard() {
   const router = useRouter();
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [adminToken, setAdminToken] = useState<string | null>(null);
-  const [usage, setUsage] = useState<UsageStats>({});
+  const [usage, setUsage] = useState<Usage>({ date: "", keys: [] });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,14 +31,19 @@ export default function AdminDashboard() {
     } else {
       setAdminToken(token);
       const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-      fetch(`${baseUrl}/api/admin/usage?admin_token=${token}`)
-        .then(res => res.json())
-        .then(data => {
+      // The token goes in the Authorization header: the API refuses credentials in URLs.
+      fetch(`${baseUrl}/api/admin/usage`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(res => {
+          if (!res.ok) throw new Error(String(res.status));
+          return res.json();
+        })
+        .then((data: Usage) => {
           setUsage(data);
           setLoading(false);
         })
         .catch(() => {
-          alert(`Failed to load usage stats. Check your token or backend connection. Token: ${token}`);
+          sessionStorage.removeItem("admin_token");
+          alert("Couldn't load usage. Check the admin token and that the API is reachable.");
           router.push("/manage/login");
         });
     }
@@ -39,19 +54,23 @@ export default function AdminDashboard() {
   return (
     <div className="p-8">
       <h1 className="text-2xl font-bold mb-4">Admin Dashboard</h1>
-      <h2 className="text-lg font-semibold mb-2">API Key Usage (today)</h2>
+      <h2 className="text-lg font-semibold mb-2">API key usage ({usage.date || "today"}, UTC)</h2>
       <table className="table-auto w-full border border-gray-300">
         <thead>
           <tr className="bg-gray-100">
-            <th className="text-left p-2 border">API Key</th>
-            <th className="text-left p-2 border">Usage Count</th>
+            <th className="text-left p-2 border">Key</th>
+            <th className="text-left p-2 border">Email</th>
+            <th className="text-left p-2 border">Plan</th>
+            <th className="text-left p-2 border">Requests</th>
           </tr>
         </thead>
         <tbody>
-          {Object.entries(usage).map(([key, value]) => (
-            <tr key={key}>
-              <td className="p-2 border text-sm break-all">{key}</td>
-              <td className="p-2 border text-sm">{value}</td>
+          {usage.keys.map((k) => (
+            <tr key={k.id}>
+              <td className="p-2 border text-sm font-mono">{k.prefix}…</td>
+              <td className="p-2 border text-sm break-all">{k.email}</td>
+              <td className="p-2 border text-sm">{k.plan}</td>
+              <td className="p-2 border text-sm">{k.requests} / {k.daily_limit}</td>
             </tr>
           ))}
         </tbody>

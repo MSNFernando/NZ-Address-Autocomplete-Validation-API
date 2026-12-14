@@ -1,19 +1,23 @@
--- Enable required extensions
-CREATE EXTENSION IF NOT EXISTS postgis;
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- The original schema (db/init.sql before the overhaul), kept idempotent so an existing install upgrades in place.
+-- Extensions aren't created here: on a managed database the application's user usually may not. An admin runs, once:
+--   CREATE EXTENSION IF NOT EXISTS pg_trgm;
+-- (pg_trgm is required; nothing here needs PostGIS, unaccent, pgcrypto or uuid-ossp: built-ins are used instead.)
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm') THEN
+    RAISE EXCEPTION 'The pg_trgm extension is needed: have a database admin run CREATE EXTENSION pg_trgm; once (see README)';
+  END IF;
+END $$;
 
--- Users table
 CREATE TABLE IF NOT EXISTS users (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email TEXT UNIQUE NOT NULL,
   stripe_customer_id TEXT,
   created_at TIMESTAMP DEFAULT now()
 );
 
--- API Keys table
 CREATE TABLE IF NOT EXISTS api_keys (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES users(id) ON DELETE CASCADE,
   key TEXT UNIQUE NOT NULL,
   plan TEXT CHECK (plan IN ('free', 'pro_monthly', 'pro_annual')) NOT NULL DEFAULT 'free',
@@ -22,7 +26,6 @@ CREATE TABLE IF NOT EXISTS api_keys (
   created_at TIMESTAMP DEFAULT now()
 );
 
--- Addresses table (LINZ schema for autocomplete/verify)
 CREATE TABLE IF NOT EXISTS addresses (
   address_id INTEGER PRIMARY KEY,
   source_dataset VARCHAR(20),
@@ -51,10 +54,5 @@ CREATE TABLE IF NOT EXISTS addresses (
   address_class VARCHAR(20),
   address_lifecycle VARCHAR(20),
   gd2000_xcoord NUMERIC(20, 8),
-  gd2000_ycoord NUMERIC(20, 8),
-  location GEOMETRY(POINT, 4167)
+  gd2000_ycoord NUMERIC(20, 8)
 );
-
--- Indexes
-CREATE INDEX IF NOT EXISTS idx_trgm_full_address ON addresses USING GIN (full_address gin_trgm_ops);
-CREATE INDEX IF NOT EXISTS idx_geom_address ON addresses USING GIST (location);

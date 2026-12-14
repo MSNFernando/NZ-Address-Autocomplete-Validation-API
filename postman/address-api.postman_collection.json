@@ -1,0 +1,2139 @@
+{
+  "item": [
+    {
+      "name": "Addresses",
+      "description": {
+        "content": "Search, check and look up addresses.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "name": "Suggest addresses as someone types (NZ)",
+          "request": {
+            "name": "Suggest addresses as someone types",
+            "description": {
+              "content": "Up to `limit` addresses matching `q`, best first: the exact unit and number, then that number, then addresses\nstarting with what was typed, then by how alike the words are. Call it as the person types (debounce about\n250 ms); fewer than 2 characters is a `400`.\n",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "autocomplete"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "key": "country",
+                  "value": "NZ",
+                  "description": "Which country's addresses. Case doesn't matter."
+                },
+                {
+                  "disabled": false,
+                  "key": "q",
+                  "value": "2/14 smith st otahuhu",
+                  "description": "(Required) What's been typed so far."
+                },
+                {
+                  "disabled": false,
+                  "key": "limit",
+                  "value": "10",
+                  "description": "How many suggestions, 1 to 20."
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [
+            {
+              "name": "Suggestions, best first (an empty list when nothing matches).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "autocomplete"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "q",
+                      "value": "2/14 smith st otahuhu"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests left today.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "987"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"query\": \"2/14 smith st otahuhu\",\n  \"country\": \"NZ\",\n  \"results\": [\n    {\n      \"id\": \"NZ:1012\",\n      \"country\": \"NZ\",\n      \"full_address\": \"Flat 2, 14 Smith Street, Ōtāhuhu, Auckland\",\n      \"building_name\": null,\n      \"unit\": \"2\",\n      \"unit_type\": \"Flat\",\n      \"level\": null,\n      \"level_type\": null,\n      \"number\": \"14\",\n      \"number_first\": 14,\n      \"number_last\": null,\n      \"number_prefix\": null,\n      \"number_suffix\": null,\n      \"road\": \"Smith Street\",\n      \"road_name\": \"Smith\",\n      \"road_type\": \"Street\",\n      \"road_suffix\": null,\n      \"suburb_locality\": \"Ōtāhuhu\",\n      \"town_city\": \"Auckland\",\n      \"territorial_authority\": \"Auckland\",\n      \"state\": null,\n      \"postcode\": \"1062\",\n      \"latitude\": -36.947,\n      \"longitude\": 174.843\n    }\n  ]\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "A parameter is missing or wrong, or a credential was put in the URL.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "autocomplete"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "q",
+                      "value": "2/14 smith st otahuhu"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"invalid\",\n    \"message\": \"Type at least two characters.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "No key, or an unknown one.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "autocomplete"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "q",
+                      "value": "2/14 smith st otahuhu"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "disabled": false,
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer",
+                  "description": ""
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"unauthorised\",\n    \"message\": \"Send your key as Authorization: Bearer <key>.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "The key has been revoked or isn't active.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "autocomplete"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "q",
+                      "value": "2/14 smith st otahuhu"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"forbidden\",\n    \"message\": \"This API key isn't active.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "Over today's allowance. Wait until `Retry-After` seconds have passed (midnight UTC), or move to a bigger plan.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "autocomplete"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "q",
+                      "value": "2/14 smith st otahuhu"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Seconds until the allowance starts again.",
+                  "key": "Retry-After",
+                  "value": "3600"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Always 0 here.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "0"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"limited\",\n    \"message\": \"This key has used its 1000 requests for today (UTC). The count starts again at midnight UTC.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "name": "Suggest addresses as someone types (AU)",
+          "request": {
+            "name": "Suggest addresses as someone types",
+            "description": {
+              "content": "Up to `limit` addresses matching `q`, best first: the exact unit and number, then that number, then addresses\nstarting with what was typed, then by how alike the words are. Call it as the person types (debounce about\n250 ms); fewer than 2 characters is a `400`.\n",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "autocomplete"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "key": "country",
+                  "value": "AU",
+                  "description": "Which country's addresses. Case doesn't matter."
+                },
+                {
+                  "disabled": false,
+                  "key": "q",
+                  "value": "Unit 2, 14 Smith Street",
+                  "description": "(Required) What's been typed so far."
+                },
+                {
+                  "disabled": false,
+                  "key": "limit",
+                  "value": "10",
+                  "description": "How many suggestions, 1 to 20."
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [
+            {
+              "name": "Suggestions, best first (an empty list when nothing matches).",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "autocomplete"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "q",
+                      "value": "2/14 smith st otahuhu"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests left today.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "987"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"query\": \"2/14 smith st otahuhu\",\n  \"country\": \"NZ\",\n  \"results\": [\n    {\n      \"id\": \"NZ:1012\",\n      \"country\": \"NZ\",\n      \"full_address\": \"Flat 2, 14 Smith Street, Ōtāhuhu, Auckland\",\n      \"building_name\": null,\n      \"unit\": \"2\",\n      \"unit_type\": \"Flat\",\n      \"level\": null,\n      \"level_type\": null,\n      \"number\": \"14\",\n      \"number_first\": 14,\n      \"number_last\": null,\n      \"number_prefix\": null,\n      \"number_suffix\": null,\n      \"road\": \"Smith Street\",\n      \"road_name\": \"Smith\",\n      \"road_type\": \"Street\",\n      \"road_suffix\": null,\n      \"suburb_locality\": \"Ōtāhuhu\",\n      \"town_city\": \"Auckland\",\n      \"territorial_authority\": \"Auckland\",\n      \"state\": null,\n      \"postcode\": \"1062\",\n      \"latitude\": -36.947,\n      \"longitude\": 174.843\n    }\n  ]\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "A parameter is missing or wrong, or a credential was put in the URL.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "autocomplete"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "q",
+                      "value": "2/14 smith st otahuhu"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"invalid\",\n    \"message\": \"Type at least two characters.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "No key, or an unknown one.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "autocomplete"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "q",
+                      "value": "2/14 smith st otahuhu"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "disabled": false,
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer",
+                  "description": ""
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"unauthorised\",\n    \"message\": \"Send your key as Authorization: Bearer <key>.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "The key has been revoked or isn't active.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "autocomplete"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "q",
+                      "value": "2/14 smith st otahuhu"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"forbidden\",\n    \"message\": \"This API key isn't active.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "Over today's allowance. Wait until `Retry-After` seconds have passed (midnight UTC), or move to a bigger plan.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "autocomplete"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "q",
+                      "value": "2/14 smith st otahuhu"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Seconds until the allowance starts again.",
+                  "key": "Retry-After",
+                  "value": "3600"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Always 0 here.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "0"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"limited\",\n    \"message\": \"This key has used its 1000 requests for today (UTC). The count starts again at midnight UTC.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "name": "Check an address is on the register (NZ)",
+          "request": {
+            "name": "Check an address is on the register",
+            "description": {
+              "content": "`valid` is true when the address is on the register as written, ignoring case, macrons, punctuation, road-type\nspelling and how a unit is written; a postcode on the end is allowed. Otherwise up to 3 suggestions.\n",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "verify"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "key": "country",
+                  "value": "NZ",
+                  "description": "Which country's addresses. Case doesn't matter."
+                },
+                {
+                  "disabled": false,
+                  "key": "address",
+                  "value": "2/14 Smith St, Otahuhu, Auckland",
+                  "description": "(Required) The whole address."
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [
+            {
+              "name": "Whether it's on the register, and what it matched or might have meant.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "verify"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "address",
+                      "value": "2/14 Smith St, Otahuhu, Auckland"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests left today.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "987"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"query\": \"2/14 Smith St, Otahuhu, Auckland\",\n  \"country\": \"NZ\",\n  \"valid\": true,\n  \"address\": {\n    \"id\": \"NZ:1012\",\n    \"country\": \"NZ\",\n    \"full_address\": \"Flat 2, 14 Smith Street, Ōtāhuhu, Auckland\",\n    \"building_name\": null,\n    \"unit\": \"2\",\n    \"unit_type\": \"Flat\",\n    \"level\": null,\n    \"level_type\": null,\n    \"number\": \"14\",\n    \"number_first\": 14,\n    \"number_last\": null,\n    \"number_prefix\": null,\n    \"number_suffix\": null,\n    \"road\": \"Smith Street\",\n    \"road_name\": \"Smith\",\n    \"road_type\": \"Street\",\n    \"road_suffix\": null,\n    \"suburb_locality\": \"Ōtāhuhu\",\n    \"town_city\": \"Auckland\",\n    \"territorial_authority\": \"Auckland\",\n    \"state\": null,\n    \"postcode\": \"1062\",\n    \"latitude\": -36.947,\n    \"longitude\": 174.843\n  },\n  \"suggestions\": []\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "A parameter is missing or wrong, or a credential was put in the URL.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "verify"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "address",
+                      "value": "2/14 Smith St, Otahuhu, Auckland"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"invalid\",\n    \"message\": \"Type at least two characters.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "No key, or an unknown one.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "verify"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "address",
+                      "value": "2/14 Smith St, Otahuhu, Auckland"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "disabled": false,
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer",
+                  "description": ""
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"unauthorised\",\n    \"message\": \"Send your key as Authorization: Bearer <key>.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "The key has been revoked or isn't active.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "verify"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "address",
+                      "value": "2/14 Smith St, Otahuhu, Auckland"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"forbidden\",\n    \"message\": \"This API key isn't active.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "Over today's allowance. Wait until `Retry-After` seconds have passed (midnight UTC), or move to a bigger plan.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "verify"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "address",
+                      "value": "2/14 Smith St, Otahuhu, Auckland"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Seconds until the allowance starts again.",
+                  "key": "Retry-After",
+                  "value": "3600"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Always 0 here.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "0"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"limited\",\n    \"message\": \"This key has used its 1000 requests for today (UTC). The count starts again at midnight UTC.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "name": "Check an address is on the register (AU)",
+          "request": {
+            "name": "Check an address is on the register",
+            "description": {
+              "content": "`valid` is true when the address is on the register as written, ignoring case, macrons, punctuation, road-type\nspelling and how a unit is written; a postcode on the end is allowed. Otherwise up to 3 suggestions.\n",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "verify"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "key": "country",
+                  "value": "AU",
+                  "description": "Which country's addresses. Case doesn't matter."
+                },
+                {
+                  "disabled": false,
+                  "key": "address",
+                  "value": "101 Collins Street, Melbourne VIC 3000",
+                  "description": "(Required) The whole address."
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [
+            {
+              "name": "Whether it's on the register, and what it matched or might have meant.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "verify"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "address",
+                      "value": "2/14 Smith St, Otahuhu, Auckland"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests left today.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "987"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"query\": \"2/14 Smith St, Otahuhu, Auckland\",\n  \"country\": \"NZ\",\n  \"valid\": true,\n  \"address\": {\n    \"id\": \"NZ:1012\",\n    \"country\": \"NZ\",\n    \"full_address\": \"Flat 2, 14 Smith Street, Ōtāhuhu, Auckland\",\n    \"building_name\": null,\n    \"unit\": \"2\",\n    \"unit_type\": \"Flat\",\n    \"level\": null,\n    \"level_type\": null,\n    \"number\": \"14\",\n    \"number_first\": 14,\n    \"number_last\": null,\n    \"number_prefix\": null,\n    \"number_suffix\": null,\n    \"road\": \"Smith Street\",\n    \"road_name\": \"Smith\",\n    \"road_type\": \"Street\",\n    \"road_suffix\": null,\n    \"suburb_locality\": \"Ōtāhuhu\",\n    \"town_city\": \"Auckland\",\n    \"territorial_authority\": \"Auckland\",\n    \"state\": null,\n    \"postcode\": \"1062\",\n    \"latitude\": -36.947,\n    \"longitude\": 174.843\n  },\n  \"suggestions\": []\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "A parameter is missing or wrong, or a credential was put in the URL.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "verify"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "address",
+                      "value": "2/14 Smith St, Otahuhu, Auckland"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"invalid\",\n    \"message\": \"Type at least two characters.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "No key, or an unknown one.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "verify"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "address",
+                      "value": "2/14 Smith St, Otahuhu, Auckland"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "disabled": false,
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer",
+                  "description": ""
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"unauthorised\",\n    \"message\": \"Send your key as Authorization: Bearer <key>.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "The key has been revoked or isn't active.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "verify"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "address",
+                      "value": "2/14 Smith St, Otahuhu, Auckland"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"forbidden\",\n    \"message\": \"This API key isn't active.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "Over today's allowance. Wait until `Retry-After` seconds have passed (midnight UTC), or move to a bigger plan.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "verify"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "country",
+                      "value": "NZ"
+                    },
+                    {
+                      "key": "address",
+                      "value": "2/14 Smith St, Otahuhu, Auckland"
+                    }
+                  ],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Seconds until the allowance starts again.",
+                  "key": "Retry-After",
+                  "value": "3600"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Always 0 here.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "0"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"limited\",\n    \"message\": \"This key has used its 1000 requests for today (UTC). The count starts again at midnight UTC.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "name": "Look up one address by its ID (NZ)",
+          "request": {
+            "name": "Look up one address by its ID",
+            "description": {
+              "content": "The address a suggestion or verification returned, again. IDs are stable between data refreshes.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "address",
+                ":address_id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "NZ:1012",
+                  "key": "address_id",
+                  "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [
+            {
+              "name": "The address.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests left today.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "987"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"NZ:1012\",\n  \"country\": \"NZ\",\n  \"full_address\": \"Flat 2, 14 Smith Street, Ōtāhuhu, Auckland\",\n  \"building_name\": null,\n  \"unit\": \"2\",\n  \"unit_type\": \"Flat\",\n  \"level\": null,\n  \"level_type\": null,\n  \"number\": \"14\",\n  \"number_first\": 14,\n  \"number_last\": null,\n  \"number_prefix\": null,\n  \"number_suffix\": null,\n  \"road\": \"Smith Street\",\n  \"road_name\": \"Smith\",\n  \"road_type\": \"Street\",\n  \"road_suffix\": null,\n  \"suburb_locality\": \"Ōtāhuhu\",\n  \"town_city\": \"Auckland\",\n  \"territorial_authority\": \"Auckland\",\n  \"state\": null,\n  \"postcode\": \"1062\",\n  \"latitude\": -36.947,\n  \"longitude\": 174.843\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "A parameter is missing or wrong, or a credential was put in the URL.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"invalid\",\n    \"message\": \"Type at least two characters.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "No key, or an unknown one.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "disabled": false,
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer",
+                  "description": ""
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"unauthorised\",\n    \"message\": \"Send your key as Authorization: Bearer <key>.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "The key has been revoked or isn't active.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"forbidden\",\n    \"message\": \"This API key isn't active.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "No address with that ID.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"not_found\",\n    \"message\": \"There's no address NZ:424242.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "Over today's allowance. Wait until `Retry-After` seconds have passed (midnight UTC), or move to a bigger plan.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Seconds until the allowance starts again.",
+                  "key": "Retry-After",
+                  "value": "3600"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Always 0 here.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "0"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"limited\",\n    \"message\": \"This key has used its 1000 requests for today (UTC). The count starts again at midnight UTC.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "name": "Look up one address by its ID (AU)",
+          "request": {
+            "name": "Look up one address by its ID",
+            "description": {
+              "content": "The address a suggestion or verification returned, again. IDs are stable between data refreshes.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "address",
+                ":address_id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "AU:GAVIC400000010",
+                  "key": "address_id",
+                  "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [
+            {
+              "name": "The address.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests left today.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "987"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"NZ:1012\",\n  \"country\": \"NZ\",\n  \"full_address\": \"Flat 2, 14 Smith Street, Ōtāhuhu, Auckland\",\n  \"building_name\": null,\n  \"unit\": \"2\",\n  \"unit_type\": \"Flat\",\n  \"level\": null,\n  \"level_type\": null,\n  \"number\": \"14\",\n  \"number_first\": 14,\n  \"number_last\": null,\n  \"number_prefix\": null,\n  \"number_suffix\": null,\n  \"road\": \"Smith Street\",\n  \"road_name\": \"Smith\",\n  \"road_type\": \"Street\",\n  \"road_suffix\": null,\n  \"suburb_locality\": \"Ōtāhuhu\",\n  \"town_city\": \"Auckland\",\n  \"territorial_authority\": \"Auckland\",\n  \"state\": null,\n  \"postcode\": \"1062\",\n  \"latitude\": -36.947,\n  \"longitude\": 174.843\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "A parameter is missing or wrong, or a credential was put in the URL.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"invalid\",\n    \"message\": \"Type at least two characters.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "No key, or an unknown one.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "disabled": false,
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer",
+                  "description": ""
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"unauthorised\",\n    \"message\": \"Send your key as Authorization: Bearer <key>.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "The key has been revoked or isn't active.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"forbidden\",\n    \"message\": \"This API key isn't active.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "No address with that ID.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"not_found\",\n    \"message\": \"There's no address NZ:424242.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            },
+            {
+              "name": "Over today's allowance. Wait until `Retry-After` seconds have passed (midnight UTC), or move to a bigger plan.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "address",
+                    ":address_id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "NZ:1012",
+                      "key": "address_id",
+                      "description": "(Required) `NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`."
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "disabled": false,
+                  "description": "Seconds until the allowance starts again.",
+                  "key": "Retry-After",
+                  "value": "3600"
+                },
+                {
+                  "disabled": false,
+                  "description": "Requests this key may make today (UTC).",
+                  "key": "X-RateLimit-Limit",
+                  "value": "1000"
+                },
+                {
+                  "disabled": false,
+                  "description": "Always 0 here.",
+                  "key": "X-RateLimit-Remaining",
+                  "value": "0"
+                },
+                {
+                  "disabled": false,
+                  "description": "When the count starts again (Unix seconds, the next midnight UTC).",
+                  "key": "X-RateLimit-Reset",
+                  "value": "1797033600"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"limited\",\n    \"message\": \"This key has used its 1000 requests for today (UTC). The count starts again at midnight UTC.\"\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ],
+      "event": []
+    },
+    {
+      "name": "Service",
+      "description": {
+        "content": "Whether the service is up, and how fresh its data is.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "name": "Service status and data freshness",
+          "request": {
+            "name": "Service status and data freshness",
+            "description": {
+              "content": "No key needed. For monitoring, and to show \"data as at\" in your own pages.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "status"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "auth": null
+          },
+          "response": [
+            {
+              "name": "Up, with each country's data.",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "api",
+                    "status"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"countries\": {\n    \"NZ\": {\n      \"addresses\": 2389412,\n      \"refreshed_at\": \"2026-12-06T14:20:11+00:00\",\n      \"release\": \"2026-12-06\",\n      \"source\": \"LINZ layer 105689\"\n    },\n    \"AU\": {\n      \"addresses\": 15583120,\n      \"refreshed_at\": \"2026-11-20T16:45:02+00:00\",\n      \"release\": \"G-NAF Core NOVEMBER 2026\",\n      \"source\": \"https://data.gov.au/…\"\n    }\n  }\n}",
+              "cookie": [],
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ],
+      "event": []
+    }
+  ],
+  "event": [],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://addresses.example.nz",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apiKey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "info": {
+    "name": "NZ & AU Address API",
+    "description": "Generated from openapi/address-api.yaml (sha256: c28fc69f0dfc65f6fa9a3204dbdc463824eedf9d8571506853640ddacd11a2bc) by postman/build.mjs. Don't edit by hand.\n\nSet {{baseUrl}} and {{apiKey}} in the environment (postman/address-api.postman_environment.json). Each address request is here for New Zealand and for Australia.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  }
+}

@@ -1,0 +1,191 @@
+openapi: 3.1.0
+info:
+  title: NZ & AU Address API, internal (admin and billing webhooks)
+  version: 2.0.0
+  contact:
+    name: Unicron Group
+    url: https://github.com/MSNFernando/NZ-Address-Autocomplete-Validation-API
+  description: |
+    **Internal: not for integrators.** Key management for whoever runs the service, with the admin token
+    (`Authorization: Bearer <ADMIN_TOKEN>`), and the billing provider's webhook. Not served by the API; the public
+    endpoints are in `address-api.yaml`.
+servers:
+  - url: https://addresses.example.nz
+security:
+  - adminToken: []
+tags:
+  - name: Internal
+    description: Admin only. Never expose the admin token to a browser.
+paths:
+  /api/admin/keys:
+    post:
+      tags: [Internal]
+      operationId: createKey
+      description: 'Makes a key for the customer with this email (made if new), on the plan. The key is in this answer only.'
+      summary: Make an API key (shown once)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                plan: { type: string, default: free, description: A name from the plans table. }
+                mode: { type: string, enum: [live, test], default: live }
+                name: { type: [string, 'null'], description: What it's for, to tell keys apart. }
+                stripe_customer_id: { type: [string, 'null'] }
+            example: { email: dev@shop.example.nz, plan: starter_monthly, name: shop checkout }
+      responses:
+        '201':
+          description: The key. This is the only time it's shown; only its hash is kept.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewKey' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [Internal]
+      operationId: listKeys
+      description: 'Every key, or one customer''s: prefix, plan, whether it''s active and when it was last used.'
+      summary: List keys (never the keys themselves)
+      parameters:
+        - { name: email, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Keys, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Key' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/keys/{key_id}:
+    delete:
+      tags: [Internal]
+      operationId: revokeKey
+      description: 'The key stops working at once. It stays listed, as revoked.'
+      summary: Revoke a key
+      parameters:
+        - { name: key_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Revoked., content: { application/json: { schema: { type: object, properties: { id: { type: string }, active: { const: false } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/admin/keys/{key_id}/plan:
+    put:
+      tags: [Internal]
+      operationId: changeKeyPlan
+      description: 'Its daily allowance follows the plan from the next request.'
+      summary: Move a key to another plan
+      parameters:
+        - { name: key_id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [plan], properties: { plan: { type: string } } } } }
+      responses:
+        '200': { description: Changed., content: { application/json: { schema: { type: object, properties: { id: { type: string }, plan: { type: string } } } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/admin/plan:
+    put:
+      tags: [Internal]
+      operationId: changeUserPlan
+      description: 'Every key of the customer with this email.'
+      summary: Move every key of a customer to another plan
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [email, plan], properties: { email: { type: string }, plan: { type: string } } } } }
+      responses:
+        '200': { description: Changed., content: { application/json: { schema: { type: object, properties: { email: { type: string }, plan: { type: string }, keys: { type: integer } } } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/admin/usage:
+    get:
+      tags: [Internal]
+      operationId: usage
+      description: 'Requests each key has made today (UTC), with its plan''s allowance.'
+      summary: Today's requests per key (UTC)
+      responses:
+        '200':
+          description: Busiest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date: { type: string, examples: ['20261211'] }
+                  keys:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        prefix: { type: string }
+                        email: { type: string }
+                        plan: { type: string }
+                        requests: { type: integer }
+                        daily_limit: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /webhook/stripe:
+    post:
+      tags: [Internal]
+      operationId: stripeWebhook
+      summary: Stripe's subscription events (only with BILLING_PROVIDER=stripe)
+      security: []
+      description: 'Verified with the Stripe-Signature header and STRIPE_WEBHOOK_SECRET.'
+      requestBody: { required: true, content: { application/json: { schema: { type: object } } } }
+      responses:
+        '200': { description: Handled., content: { application/json: { schema: { type: object } } } }
+        '400': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    adminToken:
+      type: http
+      scheme: bearer
+      description: 'The ADMIN_TOKEN setting. Only in the Authorization header.'
+  schemas:
+    Key:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        prefix: { type: string, description: The first characters, to recognise it; never enough to use it. }
+        name: { type: [string, 'null'] }
+        plan: { type: string }
+        mode: { type: string, enum: [live, test] }
+        active: { type: boolean }
+        email: { type: string }
+        created_at: { type: [string, 'null'], format: date-time }
+        last_used_at: { type: [string, 'null'], format: date-time }
+    NewKey:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string, description: 'The key itself: nza_live_… Shown this once.' }
+        prefix: { type: string }
+        plan: { type: string }
+        mode: { type: string, enum: [live, test] }
+        email: { type: string }
+  responses:
+    Error:
+      description: '`{"error": {"code", "message"}}`'
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: { type: string }
+                  message: { type: string }

@@ -1,0 +1,429 @@
+openapi: 3.1.0
+info:
+  title: NZ & AU Address API
+  version: 2.0.0
+  summary: Address autocomplete, verification and lookup for New Zealand and Australia.
+  description: |
+    Search and check addresses from the official open datasets: LINZ NZ Addresses (refreshed weekly) and
+    G-NAF Core (refreshed quarterly).
+
+    - **Authentication:** an API key in the `Authorization` header: `Authorization: Bearer nza_live_…`.
+      Keys are never accepted in the URL.
+    - **Country:** `NZ` (the default) or `AU` on every address call.
+    - **Forgiving search:** words in any order, small typos, macrons and capitals, `St`/`Street` either way, and units
+      written as `2/14`, `Flat 2, 14` or `Unit 2 14`.
+    - **Limits:** each key has a daily allowance (UTC). Every response carries `X-RateLimit-*` headers; over the
+      allowance, `429` with `Retry-After`.
+    - **Errors:** always `{"error": {"code", "message"}}`.
+
+    Data: sourced from the LINZ Data Service and licensed for reuse under CC BY 4.0. Incorporates or developed using
+    G-NAF Core © Geoscape Australia licensed by the Commonwealth of Australia under the Open G-NAF Core End User Licence
+    Agreement (which restricts using G-NAF to send mail).
+  contact:
+    name: Unicron Group
+    url: https://github.com/MSNFernando/NZ-Address-Autocomplete-Validation-API
+  license:
+    name: Address data licences (LINZ CC BY 4.0; Open G-NAF Core EULA)
+# Example addresses, defined once (YAML anchors) and used in the examples below.
+x-example-addresses:
+  nz: &nzAddress
+    id: 'NZ:1012'
+    country: NZ
+    full_address: 'Flat 2, 14 Smith Street, Ōtāhuhu, Auckland'
+    building_name: null
+    unit: '2'
+    unit_type: Flat
+    level: null
+    level_type: null
+    number: '14'
+    number_first: 14
+    number_last: null
+    number_prefix: null
+    number_suffix: null
+    road: Smith Street
+    road_name: Smith
+    road_type: Street
+    road_suffix: null
+    suburb_locality: Ōtāhuhu
+    town_city: Auckland
+    territorial_authority: Auckland
+    state: null
+    postcode: '1062'
+    latitude: -36.947
+    longitude: 174.843
+  nzStreet: &nzStreetAddress
+    id: 'NZ:1001'
+    country: NZ
+    full_address: '12 Kauri Street, Te Aro, Wellington'
+    building_name: null
+    unit: null
+    unit_type: null
+    level: null
+    level_type: null
+    number: '12'
+    number_first: 12
+    number_last: null
+    number_prefix: null
+    number_suffix: null
+    road: Kauri Street
+    road_name: Kauri
+    road_type: Street
+    road_suffix: null
+    suburb_locality: Te Aro
+    town_city: Wellington
+    territorial_authority: Wellington City
+    state: null
+    postcode: '6011'
+    latitude: -41.2961
+    longitude: 174.7762
+  au: &auAddress
+    id: 'AU:GAVIC400000010'
+    country: AU
+    full_address: 'Unit 2, 14 Smith Street, Fitzroy VIC 3065'
+    building_name: null
+    unit: '2'
+    unit_type: Unit
+    level: null
+    level_type: null
+    number: '14'
+    number_first: 14
+    number_last: null
+    number_prefix: null
+    number_suffix: null
+    road: Smith Street
+    road_name: Smith
+    road_type: Street
+    road_suffix: null
+    suburb_locality: Fitzroy
+    town_city: null
+    territorial_authority: null
+    state: VIC
+    postcode: '3065'
+    latitude: -37.8023
+    longitude: 144.9837
+servers:
+  - url: https://addresses.example.nz
+    description: Replace with your deployment's address
+security:
+  - apiKey: []
+tags:
+  - name: Addresses
+    description: Search, check and look up addresses.
+  - name: Service
+    description: Whether the service is up, and how fresh its data is.
+paths:
+  /api/autocomplete:
+    get:
+      tags: [Addresses]
+      operationId: autocomplete
+      summary: Suggest addresses as someone types
+      description: |
+        Up to `limit` addresses matching `q`, best first: the exact unit and number, then that number, then addresses
+        starting with what was typed, then by how alike the words are. Call it as the person types (debounce about
+        250 ms); fewer than 2 characters is a `400`.
+      parameters:
+        - $ref: '#/components/parameters/Country'
+        - name: q
+          in: query
+          required: true
+          description: What's been typed so far.
+          schema: { type: string, minLength: 2, maxLength: 200 }
+          examples:
+            nzUnit: { summary: 'NZ unit, written as unit/number', value: '2/14 smith st otahuhu' }
+            nzAnyOrder: { summary: 'NZ, words in any order', value: 'kauri st 12 te aro' }
+            auUnit: { summary: 'AU unit', value: 'Unit 2, 14 Smith Street' }
+        - name: limit
+          in: query
+          required: false
+          description: How many suggestions, 1 to 20.
+          schema: { type: integer, minimum: 1, maximum: 20, default: 10 }
+      responses:
+        '200':
+          description: Suggestions, best first (an empty list when nothing matches).
+          headers:
+            X-RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            X-RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            X-RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AutocompleteResponse' }
+              examples:
+                nz:
+                  summary: New Zealand
+                  value:
+                    query: 2/14 smith st otahuhu
+                    country: NZ
+                    results: [*nzAddress]
+                au:
+                  summary: Australia
+                  value:
+                    query: unit 2 14 smith st
+                    country: AU
+                    results: [*auAddress]
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /api/verify:
+    get:
+      tags: [Addresses]
+      operationId: verify
+      summary: Check an address is on the register
+      description: |
+        `valid` is true when the address is on the register as written, ignoring case, macrons, punctuation, road-type
+        spelling and how a unit is written; a postcode on the end is allowed. Otherwise up to 3 suggestions.
+      parameters:
+        - $ref: '#/components/parameters/Country'
+        - name: address
+          in: query
+          required: true
+          description: The whole address.
+          schema: { type: string, minLength: 2, maxLength: 300 }
+          examples:
+            nz: { value: '2/14 Smith St, Otahuhu, Auckland' }
+            au: { value: '101 Collins Street, Melbourne VIC 3000' }
+      responses:
+        '200':
+          description: Whether it's on the register, and what it matched or might have meant.
+          headers:
+            X-RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            X-RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            X-RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VerifyResponse' }
+              examples:
+                valid:
+                  summary: On the register
+                  value:
+                    query: '2/14 Smith St, Otahuhu, Auckland'
+                    country: NZ
+                    valid: true
+                    address: *nzAddress
+                    suggestions: []
+                notFound:
+                  summary: Not on the register, with suggestions
+                  value:
+                    query: 12 Kauri Street, Wellington
+                    country: NZ
+                    valid: false
+                    address: null
+                    suggestions: [*nzStreetAddress]
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /api/address/{address_id}:
+    get:
+      tags: [Addresses]
+      operationId: getAddress
+      summary: Look up one address by its ID
+      description: The address a suggestion or verification returned, again. IDs are stable between data refreshes.
+      parameters:
+        - name: address_id
+          in: path
+          required: true
+          description: '`NZ:<LINZ address_id>` or `AU:<G-NAF ADDRESS_DETAIL_PID>`.'
+          schema: { type: string, pattern: '^(NZ|AU):[A-Za-z0-9_]+$' }
+          examples:
+            nz: { value: 'NZ:1012' }
+            au: { value: 'AU:GAVIC400000010' }
+      responses:
+        '200':
+          description: The address.
+          headers:
+            X-RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            X-RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            X-RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Address' }
+              examples:
+                nz: { $ref: '#/components/examples/NzAddress' }
+                au: { $ref: '#/components/examples/AuAddress' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/Limited' }
+  /api/status:
+    get:
+      tags: [Service]
+      operationId: status
+      summary: Service status and data freshness
+      description: No key needed. For monitoring, and to show "data as at" in your own pages.
+      security: []
+      responses:
+        '200':
+          description: Up, with each country's data.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Status' }
+              example:
+                status: ok
+                countries:
+                  NZ: { addresses: 2389412, refreshed_at: '2026-12-06T14:20:11+00:00', release: '2026-12-06', source: LINZ layer 105689 }
+                  AU: { addresses: 15583120, refreshed_at: '2026-11-20T16:45:02+00:00', release: G-NAF Core NOVEMBER 2026, source: 'https://data.gov.au/…' }
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      bearerFormat: 'nza_live_… or nza_test_…'
+      description: Your API key. Never put it in a URL (`400 credentials_in_url`) or in a public web page.
+  parameters:
+    Country:
+      name: country
+      in: query
+      required: false
+      description: Which country's addresses. Case doesn't matter.
+      schema: { type: string, enum: [NZ, AU, nz, au], default: NZ }
+  headers:
+    RateLimitLimit:
+      description: Requests this key may make today (UTC).
+      schema: { type: integer }
+      example: 1000
+    RateLimitRemaining:
+      description: Requests left today.
+      schema: { type: integer }
+      example: 987
+    RateLimitReset:
+      description: When the count starts again (Unix seconds, the next midnight UTC).
+      schema: { type: integer }
+      example: 1797033600
+  schemas:
+    Address:
+      type: object
+      description: |
+        One address. Fields that don't apply to its country, or that it doesn't have, are null. `full_address` is the
+        line to show; the parts are for filling in a form: "Flat 2, 14 Smith Street" is unit "2", unit_type "Flat",
+        number "14", road "Smith Street".
+      required: [id, country, full_address, building_name, unit, unit_type, level, level_type, number, number_first,
+                 number_last, number_prefix, number_suffix, road, road_name, road_type, road_suffix, suburb_locality,
+                 town_city, territorial_authority, state, postcode, latitude, longitude]
+      additionalProperties: false
+      properties:
+        id: { type: string, description: 'Unique across countries: NZ:<LINZ id> or AU:<G-NAF PID>.', examples: ['NZ:1012'] }
+        country: { type: string, enum: [NZ, AU] }
+        full_address: { type: string, description: The address as the register writes it (NZ) or written out (AU). }
+        building_name: { type: [string, 'null'] }
+        unit: { type: [string, 'null'], description: 'The unit''s own number or letter: "2", "2B".' }
+        unit_type: { type: [string, 'null'], description: '"Flat", "Unit", "Apartment", "Shop" and so on.' }
+        level: { type: [string, 'null'], description: 'The level: "5".' }
+        level_type: { type: [string, 'null'], description: '"Level", "Floor" and so on.' }
+        number: { type: [string, 'null'], description: 'The street number only: "14", "14A", "14-16" (the unit is in unit).' }
+        number_first: { type: [integer, 'null'] }
+        number_last: { type: [integer, 'null'], description: The end of a range ("7-9" is 7 to 9). }
+        number_prefix: { type: [string, 'null'] }
+        number_suffix: { type: [string, 'null'], description: '"A" in "12A".' }
+        road: { type: [string, 'null'], description: '"Smith Street".' }
+        road_name: { type: [string, 'null'] }
+        road_type: { type: [string, 'null'] }
+        road_suffix: { type: [string, 'null'], description: '"North", "Extension".' }
+        suburb_locality: { type: [string, 'null'] }
+        town_city: { type: [string, 'null'], description: NZ only. }
+        territorial_authority: { type: [string, 'null'], description: NZ only (the council). }
+        state: { type: [string, 'null'], description: 'AU only: NSW, VIC, QLD, WA, SA, TAS, NT, ACT, OT.' }
+        postcode: { type: [string, 'null'] }
+        latitude: { type: [number, 'null'], description: WGS84 / GDA. }
+        longitude: { type: [number, 'null'] }
+    AutocompleteResponse:
+      type: object
+      required: [query, country, results]
+      properties:
+        query: { type: string }
+        country: { type: string, enum: [NZ, AU] }
+        results: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/Address' } }
+    VerifyResponse:
+      type: object
+      required: [query, country, valid, address, suggestions]
+      properties:
+        query: { type: string }
+        country: { type: string, enum: [NZ, AU] }
+        valid: { type: boolean }
+        address: { oneOf: [{ $ref: '#/components/schemas/Address' }, { type: 'null' }], description: The match, when valid. }
+        suggestions: { type: array, maxItems: 3, items: { $ref: '#/components/schemas/Address' } }
+    Status:
+      type: object
+      required: [status, countries]
+      properties:
+        status: { type: string, enum: [ok] }
+        countries:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              addresses: { type: integer, description: About how many addresses. }
+              refreshed_at: { type: [string, 'null'], format: date-time }
+              release: { type: [string, 'null'] }
+              source: { type: [string, 'null'] }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: |
+                - `invalid`: a parameter is missing or wrong (the message says which).
+                - `credentials_in_url`: a key or token was put in the URL. Send it in the Authorization header.
+                - `unauthorised`: no key, or an unknown one.
+                - `forbidden`: the key is revoked or inactive.
+                - `not_found`: no such address.
+                - `limited`: over today's allowance.
+              enum: [invalid, credentials_in_url, unauthorised, forbidden, not_found, limited]
+            message: { type: string, description: What went wrong and what to do, for a person to read. }
+  responses:
+    BadRequest:
+      description: A parameter is missing or wrong, or a credential was put in the URL.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            tooShort: { value: { error: { code: invalid, message: Type at least two characters. } } }
+            country: { value: { error: { code: invalid, message: 'country is one of NZ, AU.' } } }
+            limit: { value: { error: { code: invalid, message: 'limit: Input should be less than or equal to 20' } } }
+            keyInUrl: { value: { error: { code: credentials_in_url, message: 'Send credentials in the Authorization header, never in the URL.' } } }
+    Unauthorised:
+      description: No key, or an unknown one.
+      headers:
+        WWW-Authenticate: { schema: { type: string }, example: Bearer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            missing: { value: { error: { code: unauthorised, message: 'Send your key as Authorization: Bearer <key>.' } } }
+            unknown: { value: { error: { code: unauthorised, message: Unknown API key. } } }
+    Forbidden:
+      description: The key has been revoked or isn't active.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: forbidden, message: "This API key isn't active." } }
+    NotFound:
+      description: No address with that ID.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: not_found, message: "There's no address NZ:424242." } }
+    Limited:
+      description: Over today's allowance. Wait until `Retry-After` seconds have passed (midnight UTC), or move to a bigger plan.
+      headers:
+        Retry-After: { description: Seconds until the allowance starts again., schema: { type: integer }, example: 3600 }
+        X-RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+        X-RateLimit-Remaining: { description: Always 0 here., schema: { type: integer, const: 0 }, example: 0 }
+        X-RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: limited, message: 'This key has used its 1000 requests for today (UTC). The count starts again at midnight UTC.' } }
+  examples:
+    NzAddress:
+      summary: A New Zealand unit
+      value: *nzAddress
+    AuAddress:
+      summary: An Australian unit
+      value: *auAddress

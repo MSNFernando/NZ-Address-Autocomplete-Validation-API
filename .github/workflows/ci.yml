@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      # testcontainers starts PostgreSQL in Docker, which the runner has.
+      - run: pytest -q
+
+  openapi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lint the API description
+        run: npx --yes @stoplight/spectral-cli@6.17.1 lint openapi/address-api.yaml openapi/address-api-admin.yaml --fail-severity=warn
+      - name: The Postman collection is built from the current spec
+        working-directory: postman
+        run: |
+          npm ci
+          npm run build
+          git diff --exit-code -- address-api.postman_collection.json || {
+            echo "::error::openapi/address-api.yaml changed: run 'npm ci && npm run build' in postman/ and commit the collection"; exit 1; }
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -q -f backend/Dockerfile .
+      - run: docker build -q importer
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build

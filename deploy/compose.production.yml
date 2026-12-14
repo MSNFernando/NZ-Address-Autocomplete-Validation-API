@@ -1,0 +1,48 @@
+# Production: the API only, against a managed PostgreSQL 17 over the private network (DATABASE_URL, with TLS), behind a
+# TLS edge that reaches 127.0.0.1:${API_PORT}. The importer runs on demand (cron, see README). Settings: deploy/.env
+# (copy deploy/production.env.example). From the repository root:
+#   docker compose -f deploy/compose.production.yml --env-file deploy/.env up -d --build
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL (the managed PostgreSQL) in deploy/.env}
+      DATABASE_SSLMODE: ${DATABASE_SSLMODE:-require}
+      DATABASE_SSLROOTCERT: ${DATABASE_SSLROOTCERT:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in deploy/.env}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
+      BILLING_PROVIDER: ${BILLING_PROVIDER:-none}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    volumes:
+      # The database's CA certificate, for DATABASE_SSLMODE=verify-full (DATABASE_SSLROOTCERT=/certs/db-ca.pem).
+      - ./certs:/certs:ro
+    ports:
+      - "127.0.0.1:${API_PORT:-3001}:3001"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+
+  importer:
+    build: ../importer
+    profiles: [tools]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in deploy/.env}
+      DATABASE_SSLMODE: ${DATABASE_SSLMODE:-require}
+      DATABASE_SSLROOTCERT: ${DATABASE_SSLROOTCERT:-}
+      LINZ_API_KEY: ${LINZ_API_KEY:-}
+      GNAF_CORE_URL: ${GNAF_CORE_URL:-}
+      TMPDIR: /work
+    volumes:
+      - ./certs:/certs:ro
+      - ../data:/data:ro
+      - import_work:/work
+
+volumes:
+  import_work:
