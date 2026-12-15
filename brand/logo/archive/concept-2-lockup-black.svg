@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 48" role="img" aria-label="Address API">
+<title>Address API</title>
+<path fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round" d="M36 21A13 13 0 1 0 12 26"/><path fill="none" stroke="#000000" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" d="M12 26L22 43L36 21"/>
+<text x="60" y="32.5" font-family="Manrope, system-ui, sans-serif" font-weight="800" font-size="25" letter-spacing="-0.4" fill="#000000">Address <tspan fill="#000000">API</tspan></text>
+</svg>
