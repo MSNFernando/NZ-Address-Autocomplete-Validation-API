@@ -80,6 +80,9 @@ container, with `pg_trgm` created by `deploy/initdb/`. Then run `docker compose 
 No credential is ever accepted in a URL. Any request with `admin_token`, `api_key`, `key`, `token` or `access_token` in
 its query string is refused (`400 credentials_in_url`).
 
+What's typed isn't logged either: the access log keeps each request's path and drops its query string (`q`,
+`address`), and Docker keeps at most 3 × 10 MB of the API's log.
+
 ## Keys and plans
 
 Keys look like `nza_live_…` or `nza_test_…`:
