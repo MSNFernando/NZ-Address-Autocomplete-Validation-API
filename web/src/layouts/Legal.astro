@@ -1,0 +1,11 @@
+---
+import Base from './Base.astro';
+const { frontmatter } = Astro.props as { frontmatter: { title: string; description?: string } };
+---
+<Base title={frontmatter.title} description={frontmatter.description}>
+  <div class="container--narrow prose" style="padding-block: var(--space-xl)">
+    <p class="draft-banner" role="note">DRAFT: not yet reviewed. This page isn't in force.</p>
+    <h1 style="margin-top: 16px">{frontmatter.title}</h1>
+    <slot />
+  </div>
+</Base>

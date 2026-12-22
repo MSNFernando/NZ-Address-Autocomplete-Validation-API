@@ -1,0 +1,8 @@
+---
+import Base from '../layouts/Base.astro';
+import AccountApp from '../islands/Account.tsx';
+---
+<Base title="Your account" noindex>
+  <AccountApp client:only="react" />
+  <noscript><div class="container" style="padding-block: 32px"><p class="notice notice--warn">Your account needs JavaScript.</p></div></noscript>
+</Base>
