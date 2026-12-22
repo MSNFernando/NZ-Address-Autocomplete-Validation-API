@@ -8,7 +8,7 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy import text
 
-from . import billing, errors, search
+from . import billing, errors, logs, search
 from .auth import Limits, display_prefix, key_hash, new_key, require_admin, require_key
 from .config import Settings
 from .db import engine, migrate
@@ -36,6 +36,7 @@ CREDENTIAL_PARAMS = {"admin_token", "api_key", "apikey", "key", "token", "access
 def create_app(settings: Settings | None = None, limestation_transport=None) -> FastAPI:
     """The app (uvicorn app.main:create_app --factory). Settings come from the environment unless given (tests)."""
     settings = settings or Settings.from_env()
+    logs.install()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
